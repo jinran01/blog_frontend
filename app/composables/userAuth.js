@@ -1,0 +1,57 @@
+// import {localStorage} from ""localStorage
+import Cookies from 'js-cookie'
+// 🚀 1. 独占的全局响应式显隐锁
+export const useAuthModalState = () => useState('global_auth_modal_visible_state', () => false)
+
+// 🚀 2. 独占的全局响应式视图锁（true为登录，false为注册）
+export const useAuthViewState = () => useState('global_auth_view_mode_state', () => true)
+export const useIsLoginState = () => useState('global_is_login_state', () => false)
+
+// 🌟 核心新增：客户端主动复水探测中枢
+// 这个方法负责安全地去浏览器缓存里扒出令牌，并瞬间逆转上面状态机的状态！
+export const syncAuthWithStorage = () => {
+    if (process.client) {
+        const token = localStorage.getItem('blog_token')
+        const user = localStorage.getItem('blog_userInfo')
+        Cookies.remove("Authorization")
+        // 强行覆写全局状态
+        useIsLoginState().value = !!(token && user)
+    }
+}
+// 🚀 3. 全网唯一的原子级一键唤醒发射器
+export const openGlobalAuth = (toLogin = true) => {
+    // 强行锁定并修改全局状态值
+    useAuthModalState().value = true
+    useAuthViewState().value = toLogin
+}
+
+// 🚀 建立全网唯一的无刷新数据复水回调容器
+const refreshCallbacks = new Set()
+
+// 🟢 提供给首页或后代页面注册自己刷新逻辑的钩子
+export const onGlobalLoginSuccess = (callback) => {
+    if (typeof callback === 'function') {
+        refreshCallbacks.add(callback)
+        // 🛡️ 组件卸载时自动移除，防止多页面切换产生内存死锁
+        onBeforeUnmount(() => {
+            refreshCallbacks.delete(callback)
+        })
+    }
+}
+
+// 🛰️ 提供给登录弹窗成功登录时，一键轰击执行所有注册的代码
+export const emitLoginSuccessRefresh = () => {
+    refreshCallbacks.forEach(cb => {
+        try { cb() } catch (e) { console.error("🚨 刷新流挂起:", e.message) }
+    })
+}
+
+// ================== 👤 个人资料弹窗控制网关 ==================
+// 1. 独占的个人资料弹窗显隐锁
+export const useProfileModalState = () => useState('global_profile_modal_visible_state', () => false)
+
+// 2. 一键唤醒个人资料主控舱
+export const openUserProfileModal = () => {
+    useProfileModalState().value = true
+    console.log("🛰️ [状态网关] 个人资料控制舱信号开火！")
+}

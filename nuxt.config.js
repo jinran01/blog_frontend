@@ -1,0 +1,39 @@
+export default defineNuxtConfig({
+    modules: [
+        '@nuxtjs/tailwindcss',
+        // '@nuxtjs/color-mode' // 确保添加此行
+    ],
+    colorMode: {
+        classSuffix: '' // 关键点：设置为 '' 后，Tailwind 的 dark: 模式会自动生效
+    },
+    app: {
+        head: {
+            // 1. 锁死整站全局默认标题
+            title: "Fiee's Blog",
+            // 2. 🌟 核心新增：在 link 数组中配置网站图标，彻底干掉浏览器的默认问号
+            link: [
+                {
+                    rel: 'icon',
+                    type: 'image/png', // 如果使用的是 .ico 文件，这里写 'image/x-icon'
+                    href: '/logo.png' // 👈 对应你 public 目录下的图标文件名
+                }
+            ],
+            meta: [
+                // 🎯 1. 注入你的百度搜索验证码标签（保持你已有的资产不动）
+                { name: 'baidu-site-verification', content: 'codeva-3wIzTGk4nP' },
+
+                // 🎯 2. 全局核心相关词线槽（Keywords）：字与字之间用半角逗号“,”隔开
+                {
+                    name: 'keywords',
+                    content: 'Fiee,技术博客,Spring Boot 3,Nuxt 4,全栈开发,RabbitMQ,Sa-Token,极客架构'
+                },
+
+                // 🎯 3. 全局核心描述线槽（Description）：高度总结站点信息，建议控制在 80~120 字以内
+                {
+                    name: 'description',
+                    content: '基于 Spring Boot 3 & Nuxt 4 极客架构的自研技术博客站，高性能缓存及消息队列异步消峰加持，深度记录后端架构、分布式微服务、大前端开发及极客氛围氛围音乐技术实战。'
+                }
+            ]
+        }
+    }
+})
