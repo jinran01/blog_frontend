@@ -52,7 +52,7 @@ onMounted(async () => {
   const state = route.query.state
 
   if (!code) {
-    statusTitle.value = 'Auth Fault // 校验熔断'
+    statusTitle.value = 'Auth Fault // 校验阻断'
     statusDesc.value = '未能从当前信道中解算出有效的 OAuth 换码凭证，授权请求已被网关拒绝。'
     authStatus.value = 'ERROR_NO_CODE'
 
@@ -77,8 +77,8 @@ onMounted(async () => {
 
     if (res && res.code === 200) {
       authStatus.value = 'AUTH_SUCCESS_SYNCING'
-      statusTitle.value = 'Sync Matrix // 数据复水同步'
-      statusDesc.value = '授权成功！正在装填全栈本地资产，即将为您重定向至主控大厅...'
+      statusTitle.value = 'Sync Matrix // 数据同步'
+      statusDesc.value = '授权成功！正在装填全栈本地资产，即将为您重定向至博客首页...'
 
       // 3. 落地落库：写入 localStorage，复水保持登录态
       localStorage.setItem('blog_token', res.data.token)

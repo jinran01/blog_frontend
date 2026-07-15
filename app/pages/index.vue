@@ -1,251 +1,24 @@
 <template>
-  <div class="w-full">
+  <!--  <div class="w-full">-->
+  <div class="w-full min-h-screen bg-slate-50 dark:bg-[#030408] transition-colors duration-500">
     <div v-if="isOfflineMode"
          class="bg-amber-500 text-zinc-950 text-xs py-1.5 px-4 text-center font-mono font-bold tracking-wider relative z-[60] flex items-center justify-center space-x-2">
       <span class="w-2 h-2 rounded-full bg-zinc-950 animate-pulse"></span>
       <span>🔌 离线演示模式中：由于未连接到后端 API，已启用高保真本地 Mock 交互，您仍可流畅切换分类筛选。</span>
     </div>
-
-    <header
-        :class="[
-        isScrolled
-          ? 'bg-white/80 dark:bg-zinc-900/80 border-b border-slate-100 dark:border-zinc-800 backdrop-blur-md shadow-sm'
-          : 'bg-transparent border-b border-transparent text-white dark:text-white'
-      ]"
-        class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
-    >
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div class="flex items-center space-x-3 cursor-pointer" @click="handleCategorySelect('all')">
-          <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-600 to-cyan-400 p-[1.5px] shadow-md shadow-blue-500/20 flex items-center justify-center flex-shrink-0">
-            <img
-                :src="getAbsoluteUrl(siteLogo)"
-                alt="Logo"
-                class="w-full h-full rounded-[7px] object-cover bg-white dark:bg-zinc-900"
-            />
-          </div>
-          <span
-              :class="[isScrolled ? 'text-slate-900 dark:text-zinc-300' : 'text-white']"
-              class="text-base sm:text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r transition-colors duration-300 truncate max-w-[130px] sm:max-w-none"
-          >
-            {{ siteName }}
-          </span>
-        </div>
-
-        <nav class="hidden md:flex items-center space-x-8">
-          <NuxtLink
-              to="/"
-              class="text-sm font-medium hover:text-blue-500 transition-colors"
-              :class="[
-              activeCategory === 'all'
-                ? 'text-blue-500 font-bold'
-                : (isScrolled ? 'text-slate-600 dark:text-zinc-400' : 'text-slate-200 dark:text-zinc-300')
-            ]"
-              @click.native="handleCategorySelect('all')"
-          >首页
-          </NuxtLink>
-          <NuxtLink to="/public" class="text-sm font-medium hover:text-blue-500 transition-colors"
-                    :class="[isScrolled ? 'text-slate-600 dark:text-zinc-400' : 'text-slate-200 dark:text-zinc-300']">归档
-          </NuxtLink>
-          <NuxtLink to="/message/borad" class="text-sm font-medium hover:text-blue-500 transition-colors"
-                    :class="[isScrolled ? 'text-slate-600 dark:text-zinc-400' : 'text-slate-200 dark:text-zinc-300']">
-            留言板
-          </NuxtLink>
-          <NuxtLink to="/friends" class="text-sm font-medium hover:text-blue-500 transition-colors"
-                    :class="[isScrolled ? 'text-slate-600 dark:text-zinc-400' : 'text-slate-200 dark:text-zinc-300']">友链
-          </NuxtLink>
-        </nav>
-
-        <div class="flex items-center space-x-2 sm:space-x-4">
-          <div class="hidden md:flex items-center">
-            <button
-                v-if="!isLoggedIn"
-                @click="openGlobalAuth(true)"
-                :class="[isScrolled ? 'border-slate-200 text-slate-600 hover:border-blue-500 hover:text-blue-500 dark:border-zinc-800 dark:text-zinc-400' : 'border-white/20 text-white hover:border-white bg-white/5 backdrop-blur-sm']"
-                class="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all"
-            >
-              [ 登录 ]
-            </button>
-
-            <div
-                v-else
-                :class="[isScrolled ? 'bg-slate-100/80 dark:bg-zinc-800/80 border-slate-200/60 dark:border-zinc-700/60 text-slate-700 dark:text-zinc-300' : 'bg-white/10 border-white/10 text-white backdrop-blur-sm']"
-                class="flex items-center space-x-2.5 px-3 py-1.5 rounded-xl border text-xs font-mono min-w-0 max-w-full overflow-hidden"
-            >
-              <!-- 🎯 核心修正一：将原本的 span 转化为显式的 inline-flex 容器，并加持 min-w-0 允许子元素压缩 -->
-              <span class="inline-flex items-center gap-1.5 min-w-0 cursor-pointer select-none" @click="openUserProfileModal()">
-    <img
-        v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))"
-        :src="getAbsoluteUrl(userInfo.avatar)"
-        class="w-5 h-5 rounded-full object-cover border border-blue-500/20 flex-shrink-0"
-        alt="User Avatar"
+    <AppHeader
+        v-model:dark="isDark"
+        :is-scrolled="isScrolled"
+        :is-logged-in="isLoggedIn"
+        :user-info="userInfo"
+        :active-category="activeCategory"
+        :site-name="siteName"
+        :site-logo="siteLogo"
+        :get-absolute-url="getAbsoluteUrl"
+        :handle-logout="handleLogout"
+        :open-user-profile-modal="openUserProfileModal"
+        @category-select="handleCategorySelect"
     />
-    <span v-else class="flex-shrink-0">{{ userInfo.avatar || '🛸' }}</span>
-
-                <!-- 🎯 核心修正二：
-                     1. 彻底拿掉捣乱的 w-0 和 flex-grow，让文字自然撑开。
-                     2. 仅保留 `truncate`（单行截断）和 `break-all`（允许打断连续长数字/长字母单词）。
-                     3. 依靠 `max-w-[70px]` 在手机端死死限制长数字，让它超过 70px 自动变成省略号，既能显示，又不会撑爆！
-                -->
-    <span class="font-bold truncate break-all max-w-[70px] sm:max-w-[150px]" :title="userInfo.username">
-      {{ userInfo.username }}
-    </span>
-  </span>
-
-              <span class="opacity-35 flex-shrink-0">|</span>
-              <a
-                  href="https://admin.aifiee.cn"
-                  target="_blank"
-                  class="text-blue-500 dark:text-cyan-400 hover:underline text-[11px] flex-shrink-0"
-              >
-                控制台 ↗
-              </a>
-              <button
-                  @click="handleLogout"
-                  class="text-rose-500 hover:underline text-[11px] ml-0.5 flex-shrink-0 font-bold whitespace-nowrap"
-              >
-                [ 登出 ]
-              </button>
-            </div>
-          </div>
-
-          <button
-              @click="isDark = !isDark"
-              :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300' : 'bg-white/10 text-white backdrop-blur-sm hover:bg-white/20']"
-              class="p-2 rounded-lg transition-all duration-200 hover:scale-105"
-          >
-            <svg v-if="!isDark" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M14.25 12a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>
-            </svg>
-            <svg v-else class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-            </svg>
-          </button>
-
-          <button
-              @click="isMobileMenuExpanded = !isMobileMenuExpanded"
-              :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300' : 'bg-white/10 text-white backdrop-blur-sm']"
-              class="flex md:hidden p-2 rounded-lg transition-all duration-200 z-[70]"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path v-if="!isMobileMenuExpanded" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-              <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <transition name="drawer-fade">
-      <div v-if="isMobileMenuExpanded" class="fixed inset-0 z-[65] md:hidden flex justify-end select-none">
-        <div class="absolute inset-0 bg-zinc-950/60 backdrop-blur-md" @click="isMobileMenuExpanded = false"></div>
-
-        <div class="relative w-80 h-full bg-white dark:bg-zinc-900 shadow-[-10px_0_30px_-5px_rgba(15,23,42,0.15)] p-6 flex flex-col justify-between font-mono animate-drawer-slide z-10 border-l border-slate-100 dark:border-zinc-800">
-<!--          <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-500"></div>-->
-
-          <div class="space-y-8 pt-12">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-4">
-              <span class="text-[10px] text-slate-400 dark:text-zinc-500 font-bold tracking-[0.2em] uppercase">长风破浪会有时，直挂云帆济沧海</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            </div>
-
-            <div>
-              <div class="text-[11px] font-black text-slate-900 dark:text-zinc-200 uppercase tracking-[0.25em] mb-4 flex items-center">
-                <span class="w-1.5 h-3 bg-blue-600 rounded-sm mr-2"></span>
-                导航
-              </div>
-
-              <div class="flex flex-col space-y-1.5">
-                <NuxtLink
-                    to="/"
-                    @click="isMobileMenuExpanded = false; handleCategorySelect('all')"
-                    class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between overflow-hidden"
-                    :class="['text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/40']"
-                >
-<!--                  <span v-if="activeCategory === 'all'" class="absolute left-0 top-0 bottom-0 w-1 bg-cyan-400"></span>-->
-                  <span>首页</span>
-                </NuxtLink>
-
-                <NuxtLink
-                    to="/public"
-                    @click="isMobileMenuExpanded = false"
-                    class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/40"
-                >
-                  <span>归档</span>
-                </NuxtLink>
-
-                <NuxtLink
-                    to="/message/borad"
-                    @click="isMobileMenuExpanded = false"
-                    class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/40"
-                >
-                  <span>留言板</span>
-                </NuxtLink>
-
-                <NuxtLink
-                    to="/friends"
-                    @click="isMobileMenuExpanded = false"
-                    class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/40"
-                >
-                  <span>友链</span>
-                </NuxtLink>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-auto pt-6 border-t border-slate-100 dark:border-zinc-800 bg-gradient-to-t from-white via-white to-transparent dark:from-zinc-900 dark:via-zinc-900 pb-4">
-            <div v-if="!isLoggedIn">
-              <button
-                  @click="isMobileMenuExpanded = false; openGlobalAuth(true)"
-                  class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 active:scale-[0.98] transition-all tracking-widest uppercase cursor-pointer"
-              >
-                登录
-              </button>
-            </div>
-
-            <div v-else class="space-y-4">
-              <div @click="openUserProfileModal()" class="flex items-center space-x-3 bg-slate-50/80 dark:bg-zinc-950/40 p-3.5 rounded-xl border border-slate-100 dark:border-zinc-800/60 shadow-inner relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-8 h-8 bg-gradient-to-bl from-blue-500/5 to-transparent"></div>
-
-                <img
-                    v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))"
-                    :src="getAbsoluteUrl(userInfo.avatar)"
-                    class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm"
-                    alt="Avatar"
-                />
-                <span v-else class="text-2xl">{{ userInfo.avatar || '🛸' }}</span>
-
-                <div class="truncate flex-1">
-                  <div class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide">{{ userInfo.username }}</div>
-                  <div class="text-[9px] text-emerald-500 font-bold mt-0.5 uppercase tracking-[0.1em] flex items-center gap-1">
-                    <span class="w-1 h-1 rounded-full bg-emerald-500"></span>
-                    Authenticated
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5 text-center text-[11px]">
-                <a
-                    href="https://admin.aifiee.cn"
-                    target="_blank"
-                    class="py-3 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm flex items-center justify-center gap-1"
-                >
-                  控制台 ↗
-                </a>
-                <button
-                    @click="isMobileMenuExpanded = false; handleLogout()"
-                    class="py-3 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all duration-200 active:scale-[0.97]"
-                >
-                  [ 登出 ]
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </transition>
-
     <section class="relative h-screen w-full flex flex-col justify-center items-center overflow-hidden bg-zinc-950">
       <div class="absolute inset-0 z-0 select-none pointer-events-none">
         <img
@@ -264,22 +37,27 @@
       </div>
 
       <div class="relative z-10 max-w-5xl mx-auto px-6 text-center select-none flex flex-col items-center pt-12">
-<!--        <div-->
-<!--            class="inline-flex items-center space-x-2.5 mb-6 px-3 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/5 backdrop-blur-sm">-->
-<!--          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>-->
-<!--          <span class="text-[10px] tracking-[0.25em] font-mono font-bold text-cyan-400 uppercase">SYSTEM ONLINE</span>-->
-<!--        </div>-->
-        <h1 class="text-3xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] leading-tight">
+        <!--        <div-->
+        <!--            class="inline-flex items-center space-x-2.5 mb-6 px-3 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/5 backdrop-blur-sm">-->
+        <!--          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>-->
+        <!--          <span class="text-[10px] tracking-[0.25em] font-mono font-bold text-cyan-400 uppercase">SYSTEM ONLINE</span>-->
+        <!--        </div>-->
+        <h1 class="text-3xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 text-white drop-shadow-[0_4px_16px_rgba(15,23,42,0.25)] dark:drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)] leading-tight">
+  <span
+      class="bg-clip-text text-transparent bg-gradient-to-r from-pink-300 via-fuchsia-200 to-sky-300">
+    探求技术的深度
+  </span>
+          <br/>
           <span
-              class="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-400">探求技术的深度</span><br/>
-          <span
-              class="text-slate-100 font-medium text-2xl sm:text-5xl md:text-6xl tracking-wide opacity-95 block mt-2">记录生活的温度</span>
+              class="text-slate-100 font-medium text-2xl sm:text-5xl md:text-6xl tracking-wide opacity-95 block mt-2">
+    记录生活的温度
+  </span>
         </h1>
         <p class="text-xs sm:text-base md:text-lg text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-400 to-blue-500 max-w-2xl mx-auto leading-relaxed mb-10 font-bold min-h-[1.5em]">
           {{ typedText }}<span class="animate-pulse font-black text-green-400"> _</span>
         </p>
         <button @click="scrollToContent"
-                class="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-sm rounded-xl shadow-lg flex items-center space-x-2 cursor-pointer group mb-12">
+                class="px-8 py-3.5 bg-gradient-to-r from-pink-400 via-fuchsia-300 to-sky-400 hover:from-pink-300 hover:to-sky-300 text-slate-900 font-black text-sm rounded-xl shadow-lg shadow-pink-500/5 flex items-center space-x-2 cursor-pointer group mb-12 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
           <span>向下探索</span>
           <svg class="w-4 h-4 transform group-hover:translate-y-0.5 transition-transform" fill="none"
                viewBox="0 0 24 24" stroke="currentColor">
@@ -304,9 +82,11 @@
 
         <section class="lg:col-span-8 space-y-8">
           <div class="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-4">
-            <h3 class="text-lg font-bold flex items-center">
-              <span class="w-1.5 h-5 bg-blue-500 rounded-sm mr-2"></span>
-              {{ activeCategory === 'all' ? '最新文章' : `分类：${activeCategory}` }}
+            <h3 class="text-lg font-bold flex items-center text-slate-900 dark:text-zinc-100 transition-colors duration-300">
+              <span class="w-1.5 h-5 bg-blue-500 rounded-sm mr-2 flex-shrink-0"></span>
+              <span>
+                {{ activeCategory === 'all' ? '最新文章' : `分类：${activeCategory}` }}
+              </span>
             </h3>
             <span class="text-xs text-slate-400 dark:text-zinc-500">共 {{ totalArticles }} 篇</span>
           </div>
@@ -398,31 +178,52 @@
           <div
               class="border border-slate-100 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-6 rounded-2xl relative overflow-hidden shadow-sm transition-all duration-300"
           >
-            <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-purple-500/10 via-blue-500/5 to-transparent pointer-events-none"></div>
+            <div
+                class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-purple-500/10 via-blue-500/5 to-transparent pointer-events-none"></div>
             <div class="flex flex-col items-center">
               <div class="relative mb-4 group cursor-pointer">
-                <img src="https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png"
-                     class="w-[90px] h-[90px] rounded-full border-2 border-purple-500/20 dark:border-zinc-700/50 shadow-md group-hover:scale-105 group-hover:border-purple-500/50 transition-all duration-300" alt="Avatar"/>
-                <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900 animate-pulse"></span>
+                <img src="https://aifiee-blog.oss-cn-beijing.aliyuncs.com/blog/default/defaultAvatar.jpg"
+                     class="w-[90px] h-[90px] rounded-full border-2 border-purple-500/20 dark:border-zinc-700/50 shadow-md group-hover:scale-105 group-hover:border-purple-500/50 transition-all duration-300"
+                     alt="Avatar"/>
+                <span
+                    class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900 animate-pulse"></span>
               </div>
-              <h4 class="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-zinc-100 dark:to-zinc-300">Fiee</h4>
-              <p class="text-[10px] text-purple-600 dark:text-purple-400 font-mono font-bold mt-1 uppercase tracking-[0.2em]">Full Stack Engineer</p>
+              <h4 class="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-zinc-100 dark:to-zinc-300">
+                Fiee</h4>
+              <p class="text-[10px] text-purple-600 dark:text-purple-400 font-mono font-bold mt-1 uppercase tracking-[0.2em]">
+                Wall breaker</p>
 
               <p class="text-xs text-slate-500 dark:text-zinc-400 text-center leading-relaxed mt-4 px-2 italic border-l-2 border-purple-500/30 font-sans">
                 “ 探求技术的深度，记录生活的温度 ”
               </p>
 
-              <div class="w-full grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-slate-50 dark:border-zinc-800/40 font-mono text-[11px] text-center">
-                <button @click="showGithub()" class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-purple-500/5 dark:bg-zinc-950/40 dark:hover:bg-purple-500/10 text-slate-600 dark:text-zinc-400 hover:text-purple-500 transition-colors group">
-                  <span class="text-base mb-1 filter group-hover:brightness-110" >💻</span>
+              <div
+                  class="w-full grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-slate-50 dark:border-zinc-800/40 font-mono text-[11px] text-center">
+                <button @click="showGithub()"
+                        class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-purple-500/5 dark:bg-zinc-950/40 dark:hover:bg-purple-500/10 text-slate-600 dark:text-zinc-400 hover:text-purple-500 transition-colors group">
+                  <img
+                      src="/github_login.png"
+                      alt="GitHub"
+                      class="w-5 h-5 object-contain flex-shrink-0 dark:invert transition-all duration-300"
+                  />
                   <span class="font-bold">Github</span>
                 </button>
-                <button @click="showWechat()" class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-emerald-500/5 dark:bg-zinc-950/40 dark:hover:bg-emerald-500/10 text-slate-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors group cursor-pointer">
-                  <span class="text-base mb-1">💬</span>
+                <button @click="showWechat()"
+                        class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-emerald-500/5 dark:bg-zinc-950/40 dark:hover:bg-emerald-500/10 text-slate-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors group cursor-pointer">
+                  <img
+                      src="/wechat.png"
+                      alt="GitHub"
+                      class="w-5 h-5 object-contain flex-shrink-0 dark:invert transition-all duration-300"
+                  />
                   <span class="font-bold">WeChat</span>
                 </button>
-                <button @click="showQQ()" class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-blue-500/5 dark:bg-zinc-950/40 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400 hover:text-blue-500 transition-colors group cursor-pointer">
-                  <span class="text-base mb-1">🐧</span>
+                <button @click="showQQ()"
+                        class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-blue-500/5 dark:bg-zinc-950/40 dark:hover:bg-blue-500/10 text-slate-600 dark:text-zinc-400 hover:text-blue-500 transition-colors group cursor-pointer">
+                  <img
+                      src="/qq_login.png"
+                      alt="QQ"
+                      class="w-5 h-5 object-contain flex-shrink-0 filter brightness-110"
+                  />
                   <span class="font-bold">QQ</span>
                 </button>
               </div>
@@ -490,7 +291,7 @@
       </div>
     </main>
 
-    <div class="fixed bottom-4 left-4 z-40 flex items-end select-none font-mono" v-if="showChatWidget==='1'">
+    <div class="fixed bottom-4 left-4 z-40 flex items-end select-none font-mono">
       <div
           @click="isPlayerExpanded = !isPlayerExpanded"
           :class="[isAudioPlaying ? 'animate-[spin_6s_linear_infinite]' : '', isPlayerExpanded ? 'translate-x-[-15px] rotate-[-45deg] opacity-0 pointer-events-none' : '']"
@@ -539,7 +340,7 @@
 
           <div
               class="h-6 bg-zinc-950/60 rounded-lg border border-zinc-800/40 flex items-center justify-center px-2 text-[10px] text-cyan-400/80 italic text-center truncate">
-            {{ isAudioPlaying ? '🎵 正在播放极客氛围音乐...' : '💤 播放器处于挂起静默状态' }}
+            {{ isAudioPlaying ? '🎵 正在播放音乐...' : '💤 播放器处于挂起静默状态' }}
           </div>
 
           <div class="space-y-1">
@@ -562,7 +363,8 @@
           <div class="flex items-center justify-center space-x-6">
             <button @click="handlePrevTrack"
                     class="text-xs text-zinc-400 hover:text-cyan-400 transition-colors cursor-pointer font-bold">[ PREV
-              ]</button>
+              ]
+            </button>
             <button
                 @click="toggleAudioPlay"
                 class="w-8 h-8 rounded-full bg-cyan-500 text-zinc-950 font-bold flex items-center justify-center text-xs hover:scale-105 transition-transform cursor-pointer shadow-md shadow-cyan-500/10"
@@ -571,7 +373,8 @@
             </button>
             <button @click="handleNextTrack"
                     class="text-xs text-zinc-400 hover:text-cyan-400 transition-colors cursor-pointer font-bold">[ NEXT
-              ]</button>
+              ]
+            </button>
           </div>
         </div>
       </transition>
@@ -601,7 +404,8 @@
             </span>
           </div>
 
-          <div id="chat-msg-pool" class="flex-1 overflow-y-auto pr-1 space-y-3 max-h-[310px] sm:max-h-[350px] custom-scrollbar">
+          <div id="chat-msg-pool"
+               class="flex-1 overflow-y-auto pr-1 space-y-3 max-h-[310px] sm:max-h-[350px] custom-scrollbar">
             <div v-for="msg in chatMessages" :key="msg.id" class="text-xs space-y-0.5">
               <div class="flex justify-between items-center text-[9px] text-slate-400">
                 <span class="font-bold text-slate-600 dark:text-zinc-400">@{{ msg.username }}</span>
@@ -614,13 +418,18 @@
                      class="inline-flex items-center space-x-3 px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 hover:bg-slate-100/70 dark:hover:bg-zinc-900/60 border border-slate-200/60 dark:border-zinc-800/80 text-zinc-800 dark:text-zinc-200 transition-all shadow-sm max-w-[95%] select-none active:scale-[0.98] cursor-pointer group"
                 >
                   <div class="flex items-center space-x-[2px] h-5">
-                    <span class="w-[2px] h-1.5 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-1' : '']"></span>
-                    <span class="w-[2px] h-3 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-2' : '']"></span>
-                    <span class="w-[2px] h-4.5 bg-zinc-500 dark:bg-zinc-400 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-3' : '']"></span>
-                    <span class="w-[2px] h-2.5 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-4' : '']"></span>
+                    <span class="w-[2px] h-1.5 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                          :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-1' : '']"></span>
+                    <span class="w-[2px] h-3 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                          :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-2' : '']"></span>
+                    <span class="w-[2px] h-4.5 bg-zinc-500 dark:bg-zinc-400 rounded-full"
+                          :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-3' : '']"></span>
+                    <span class="w-[2px] h-2.5 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                          :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-4' : '']"></span>
                   </div>
 
-                  <div class="w-7 h-7 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center transition-transform group-hover:scale-105 shadow-inner">
+                  <div
+                      class="w-7 h-7 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center transition-transform group-hover:scale-105 shadow-inner">
                     <svg v-if="currentlyPlayingUrl === msg.content" class="w-3 h-3 fill-current" viewBox="0 0 24 24">
                       <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
                     </svg>
@@ -631,15 +440,23 @@
 
                   <div class="flex items-center space-x-3">
                     <div class="flex items-center space-x-[2px] h-5">
-                      <span class="w-[2px] h-2.5 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-4' : '']"></span>
-                      <span class="w-[2px] h-4.5 bg-zinc-500 dark:bg-zinc-400 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-3' : '']"></span>
-                      <span class="w-[2px] h-3 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-2' : '']"></span>
-                      <span class="w-[2px] h-1.5 bg-zinc-400 dark:bg-zinc-500 rounded-full" :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-1' : '']"></span>
+                      <span class="w-[2px] h-2.5 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                            :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-4' : '']"></span>
+                      <span class="w-[2px] h-4.5 bg-zinc-500 dark:bg-zinc-400 rounded-full"
+                            :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-3' : '']"></span>
+                      <span class="w-[2px] h-3 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                            :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-2' : '']"></span>
+                      <span class="w-[2px] h-1.5 bg-zinc-400 dark:bg-zinc-500 rounded-full"
+                            :class="[currentlyPlayingUrl === msg.content ? 'animate-wave-bar-1' : '']"></span>
                     </div>
-                    <span class="px-1.5 py-0.5 bg-zinc-200/60 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-400 rounded font-mono tabular-nums font-bold">{{ msg.duration }}s</span>
+                    <span
+                        class="px-1.5 py-0.5 bg-zinc-200/60 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-400 rounded font-mono tabular-nums font-bold">{{
+                        msg.duration
+                      }}s</span>
                   </div>
                 </div>
-                <div v-else class="bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 px-3 py-2.5 rounded-xl border border-slate-100 dark:border-zinc-900">
+                <div v-else
+                     class="bg-slate-50 dark:bg-zinc-950 text-slate-700 dark:text-zinc-300 px-3 py-2.5 rounded-xl border border-slate-100 dark:border-zinc-900">
                   {{ msg.content }}
                 </div>
               </div>
@@ -650,7 +467,9 @@
             <div v-if="showEmojiPicker"
                  class="absolute bottom-11 left-0 right-0 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-2.5 rounded-xl shadow-xl z-20 grid grid-cols-7 gap-1.5 text-center animate-fade-in text-base sm:text-lg">
               <span v-for="emoji in emojiList" :key="emoji" @click="appendEmoji(emoji)"
-                    class="cursor-pointer hover:scale-125 transition-transform p-1 rounded hover:bg-slate-100 dark:hover:bg-zinc-900">{{ emoji }}</span>
+                    class="cursor-pointer hover:scale-125 transition-transform p-1 rounded hover:bg-slate-100 dark:hover:bg-zinc-900">{{
+                  emoji
+                }}</span>
             </div>
 
             <div class="flex items-center space-x-2 px-1 py-1 text-xs">
@@ -675,7 +494,7 @@
           <div class="pt-2 border-t border-slate-100 dark:border-zinc-800">
             <div v-if="!isLoggedIn"
                  class="text-center text-[10px] text-slate-400 py-2 bg-slate-50 dark:bg-zinc-950 rounded-xl">
-              🔒 发射端锁定：请在控制舱注册或登录。
+              🔒 聊天仓锁定：请先注册或登录。
             </div>
             <div v-else class="flex gap-2 items-center">
               <input
@@ -709,7 +528,8 @@
 
     <footer
         class="bg-white dark:bg-zinc-900 border-t border-slate-100 dark:border-zinc-800 py-12 text-center transition-colors duration-300">
-      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400 dark:text-zinc-500 font-sans tracking-wide">
+      <div
+          class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400 dark:text-zinc-500 font-sans tracking-wide">
 
         <a href="https://beian.miit.gov.cn/"
            target="_blank"
@@ -736,7 +556,7 @@ const isMobileMenuExpanded = ref(false)
 // 存储最终展示的打字机文字
 const typedText = ref('')
 
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'})))
+const userInfo = ref(useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'})))
 const isDark = ref(false)
 const activeCategory = ref('all')
 const isScrolled = ref(false)
@@ -754,13 +574,31 @@ const currentlyPlayingUrl = ref(null)
 const emojiList = ref(['😊', '🚀', '💻', '🛸', '👍', '🔥', '✨', '👀', '🎉', '💯', '🤔', '🙌', '⚠️', '🛡️'])
 
 const chatMessages = ref([
-  { id: 1, username: "Ctrl_Explorer", content: "🛸 检测到本站已经完美升级为滚动加载瀑布流！", time: "16:42", isAudio: false },
-  { id: 2, username: "Fiee_Admin", content: "💻 欢迎进入公共互动矩阵！点击右下角按钮即可实现随用随收。", time: "16:45", isAudio: false }
+  {
+    id: 1,
+    username: "Ctrl_Explorer",
+    content: "🛸 检测到本站已经完美升级为滚动加载瀑布流！",
+    time: "16:42",
+    isAudio: false
+  },
+  {
+    id: 2,
+    username: "Fiee_Admin",
+    content: "💻 欢迎进入公共互动矩阵！点击右下角按钮即可实现随用随收。",
+    time: "16:45",
+    isAudio: false
+  }
 ])
 
-const showWechat = ()=>{ showToast(`💬 微信联系信道：${masterWechat.value} (请备注来意)`,'success') }
-const showQQ = ()=>{ showToast('🐧 QQ 通信信道已挂载，请联系：'+masterQQ.value,'success') }
-const showGithub = ()=>{ showToast('💻 Github 联系信道：'+masterGithub.value,'') }
+const showWechat = () => {
+  showToast(`💬 微信联系信道：${masterWechat.value} (请备注来意)`, 'success')
+}
+const showQQ = () => {
+  showToast('🐧 QQ 通信信道已挂载，请联系：' + masterQQ.value, 'success')
+}
+const showGithub = () => {
+  showToast('💻 Github 联系信道：' + masterGithub.value, '')
+}
 
 let wsInstance = null
 let mediaRecorder = null
@@ -810,7 +648,7 @@ const toggleChatPanel = async () => {
       if (res && res.code === 200) {
         chatMessages.value = res.data || []
       } else {
-        showToast(res.message,'error')
+        showToast(res.message, 'error')
       }
     } catch (e) {
       console.warn("读取历史聊天线槽受限")
@@ -856,19 +694,21 @@ const submitChatMessage = () => {
   }
   if (!newChatMessage.value.trim()) return
   if (!isLoggedIn.value) {
-    showToast('⚠️ 拦截阻断：发射弹幕信号需要先取得授权登录凭证。')
+    showToast('⚠️ 拦截阻断：发送需要先取得授权登录凭证。')
     return
   }
   if (!wsInstance || wsInstance.readyState !== WebSocket.OPEN) {
     showToast('🚨 传输失败：公用无线电波连接未就绪。')
     return
   }
-  const payload = { username: userInfo.value.username, content: newChatMessage.value.trim() }
+  const payload = {username: userInfo.value.username, content: newChatMessage.value.trim()}
   wsInstance.send(JSON.stringify(payload))
   newChatMessage.value = ''
 }
 
-const appendEmoji = (emoji) => { newChatMessage.value += emoji }
+const appendEmoji = (emoji) => {
+  newChatMessage.value += emoji
+}
 
 const startVoiceRecord = async () => {
   if (!isLoggedIn.value) {
@@ -881,7 +721,9 @@ const startVoiceRecord = async () => {
     mediaRecorder = new MediaRecorder(stream)
     audioChunks = []
     recordStartTime = Date.now()
-    mediaRecorder.ondataavailable = (event) => { audioChunks.push(event.data) }
+    mediaRecorder.ondataavailable = (event) => {
+      audioChunks.push(event.data)
+    }
     mediaRecorder.onstop = async () => {
       const audioBlob = new Blob(audioChunks, {type: 'audio/mp3'})
       const duration = Math.round((Date.now() - recordStartTime) / 1000)
@@ -889,36 +731,6 @@ const startVoiceRecord = async () => {
         showToast('⚠️ 录音时间过短，信号未予装填。')
         return
       }
-      // try {
-      //   const filename = `voice_${Date.now()}.mp3`
-      //   const policyRes = await $apiFetch('/api/v1/sys/oss/signature', { method: 'GET', query: {type: "voice"} })
-      //   if (policyRes && policyRes.code === 200) {
-      //     const conf = policyRes.data
-      //     const ossFormData = new FormData()
-      //     ossFormData.append('key', conf.dir + filename)
-      //     ossFormData.append('policy', conf.policy)
-      //     ossFormData.append('OSSAccessKeyId', conf.accessId)
-      //     ossFormData.append('success_action_status', '200')
-      //     ossFormData.append('signature', conf.signature)
-      //     ossFormData.append('file', audioBlob, filename)
-      //     const response = await fetch(conf.host, { method: 'POST', body: ossFormData })
-      //     if (response.ok) {
-      //       const absoluteAudioUrl = `${conf.host}/${conf.dir}${filename}`
-      //       if (wsInstance && wsInstance.readyState === WebSocket.OPEN) {
-      //         const payload = { username: userInfo.value.username, content: absoluteAudioUrl, isAudio: 1, duration: duration }
-      //         wsInstance.send(JSON.stringify(payload))
-      //         showToast('🚀 语音弹幕直传且广播成功！')
-      //       }
-      //     } else {
-      //       showToast('❌ OSS 服务器拒绝直传接收')
-      //     }
-      //   } else {
-      //     showToast('❌ 无法向后端申领 OSS 策略签名')
-      //   }
-      // } catch (uploadErr) {
-      //   console.error(uploadErr)
-      //   showToast('❌ 全栈链路断开，降级拒绝发送。')
-      // }
       try {
         const ext = '.mp3' // 语音文件固定后缀
         const filename = `voice_${Date.now()}${ext}`
@@ -927,11 +739,11 @@ const startVoiceRecord = async () => {
         // 注意：增加了 fileName 参数传给后端，路由改为统一的 /api/v1/file/signature
         const policyRes = await $apiFetch('/api/v1/sys/oss/signature', {
           method: 'GET',
-          query: { type: "voice"}
+          query: {type: "voice"}
         })
 
         if (policyRes && policyRes.code === 200) {
-          const { uploadUrl, fileUrl, storageType, params } = policyRes.data
+          const {uploadUrl, fileUrl, storageType, params} = policyRes.data
 
           // 2. 📦 创建空的表单容器
           const ossFormData = new FormData()
@@ -949,7 +761,7 @@ const startVoiceRecord = async () => {
           ossFormData.append('file', audioBlob, filename)
 
           // 6. 🚀 跨过后端，直传到云存储
-          const response = await fetch(uploadUrl, { method: 'POST', body: ossFormData })
+          const response = await fetch(uploadUrl, {method: 'POST', body: ossFormData})
 
           if (response.ok) {
             // 7. 🔮 核心修正：精准计算最终文件的公网绝对路径 URL
@@ -971,7 +783,7 @@ const startVoiceRecord = async () => {
                 duration: duration
               }
               wsInstance.send(JSON.stringify(payload))
-              showToast('🚀 语音弹幕直传且广播成功！')
+              showToast('🚀 语音发送广播成功！')
             }
           } else {
             showToast('❌ 云存储服务器拒绝直传接收')
@@ -1032,7 +844,9 @@ const playChatVoice = (audioUrl) => {
         showToast('⚠️ 浏览器安全保护：请先在页面任意位置点击一下以激活音频授权。')
       })
     }
-    chatVoicePlayer.onended = () => { currentlyPlayingUrl.value = null }
+    chatVoicePlayer.onended = () => {
+      currentlyPlayingUrl.value = null
+    }
     chatVoicePlayer.onerror = () => {
       currentlyPlayingUrl.value = null
       showToast('❌ 语音流拉取失败：请确保存储桶已开放公共读权限。')
@@ -1050,11 +864,23 @@ const audioDuration = ref(0)
 const currentTrackIndex = ref(0)
 
 const playlist = ref([
-  { title: "Cyber Cyber Ambient.mp3", artist: "Lo-Fi Lounge Engine", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
-  { title: "Deep Coding Focus Wave.mp3", artist: "Synth Chaser", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" }
+  // {
+  //   title: "Cyber Cyber Ambient.mp3",
+  //   artist: "Lo-Fi Lounge Engine",
+  //   url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  // },
+  // {
+  //   title: "Deep Coding Focus Wave.mp3",
+  //   artist: "Synth Chaser",
+  //   url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  // }
 ])
 
-const currentTrack = computed(() => playlist.value[currentTrackIndex.value] || { title: "未知载波", artist: "Unknown", url: "" })
+const currentTrack = computed(() => playlist.value[currentTrackIndex.value] || {
+  title: "未知载波",
+  artist: "Unknown",
+  url: ""
+})
 
 const toggleAudioPlay = () => {
   if (!audioEngine.value) return
@@ -1096,13 +922,23 @@ const handleProgressSeek = (e) => {
 const handleNextTrack = () => {
   currentTrackIndex.value = (currentTrackIndex.value + 1) % playlist.value.length
   isAudioPlaying.value = false
-  nextTick(() => { if (audioEngine.value) { audioEngine.value.load(); toggleAudioPlay(); } })
+  nextTick(() => {
+    if (audioEngine.value) {
+      audioEngine.value.load();
+      toggleAudioPlay();
+    }
+  })
 }
 
 const handlePrevTrack = () => {
   currentTrackIndex.value = (currentTrackIndex.value - 1 + playlist.value.length) % playlist.value.length
   isAudioPlaying.value = false
-  nextTick(() => { if (audioEngine.value) { audioEngine.value.load(); toggleAudioPlay(); } })
+  nextTick(() => {
+    if (audioEngine.value) {
+      audioEngine.value.load();
+      toggleAudioPlay();
+    }
+  })
 }
 
 const formatTime = (secs) => {
@@ -1130,12 +966,28 @@ const handleLogout = () => {
   localStorage.removeItem('blog_userInfo')
   useIsLoginState().value = false
   userInfo.value = {username: '', avatar: '🛸', role: ''}
-  showToast('🔒 节点凭证已安全卸载。')
+  showToast('🔒 凭证已安全卸载。')
 }
 
 const mockArticles = [
-  { id: 1, title: 'Spring Boot 3.4.1 实战：深度构建 AOP 全局操作日志拦截落库', summary: '本文将带您由浅入深地解析 Spring 3.4.1 环境下如何通过 AOP、AspectJ、自定义注解结合异步线程池...', categoryName: '后端架构', coverUrl: '', createTime: '2026-06-18', views: 3120 },
-  { id: 2, title: 'Nuxt 3 服务端渲染 (SSR) 与静态生成 (SSG) 在前台博客建设中的抉择', summary: '在前台内容呈现、加载速率及 SEO 搜索引擎收录的双重挑战下，如何选择最适合博客门户的渲染模式？...', categoryName: '前端开发', coverUrl: '', createTime: '2026-06-15', views: 1850 }
+  {
+    id: 1,
+    title: 'Spring Boot 3.4.1 实战：深度构建 AOP 全局操作日志拦截落库',
+    summary: '本文将带您由浅入深地解析 Spring 3.4.1 环境下如何通过 AOP、AspectJ、自定义注解结合异步线程池...',
+    categoryName: '后端架构',
+    coverUrl: '',
+    createTime: '2026-06-18',
+    views: 3120
+  },
+  {
+    id: 2,
+    title: 'Nuxt 3 服务端渲染 (SSR) 与静态生成 (SSG) 在前台博客建设中的抉择',
+    summary: '在前台内容呈现、加载速率及 SEO 搜索引擎收录的双重挑战下，如何选择最适合博客门户的渲染模式？...',
+    categoryName: '前端开发',
+    coverUrl: '',
+    createTime: '2026-06-15',
+    views: 1850
+  }
 ]
 
 const categoriesList = ref([])
@@ -1158,7 +1010,7 @@ const loadNextArticlesPage = async () => {
     const activeCatId = activeCategory.value === 'all' ? undefined : categoriesList.value.find(c => c.categoryName === activeCategory.value)?.id
     const res = await $apiFetch('/api/v1/public/article/page', {
       method: 'GET',
-      query: { current: pageNum.value, size: pageSize.value, categoryId: activeCatId, status: 1 }
+      query: {current: pageNum.value, size: pageSize.value, categoryId: activeCatId, status: 1}
     })
     if (res && res.code === 200 && res.data) {
       const records = res.data.records || []
@@ -1176,7 +1028,11 @@ const loadNextArticlesPage = async () => {
 }
 
 const categories = computed(() => {
-  if (isOfflineMode.value) return [{id: 1, categoryName: '后端架构', count: 2}, {id: 2, categoryName: '前端开发', count: 1}]
+  if (isOfflineMode.value) return [{id: 1, categoryName: '后端架构', count: 2}, {
+    id: 2,
+    categoryName: '前端开发',
+    count: 1
+  }]
   return categoriesList.value
 })
 
@@ -1212,7 +1068,9 @@ const handleCategorySelect = async (categoryName) => {
   }
 }
 
-const scrollToContent = () => { document.getElementById('main-content')?.scrollIntoView({behavior: 'smooth'}) }
+const scrollToContent = () => {
+  document.getElementById('main-content')?.scrollIntoView({behavior: 'smooth'})
+}
 
 let articleObserver = null
 const setupArticleScrollSensor = () => {
@@ -1241,35 +1099,64 @@ const calculateSystemRunTime = () => {
   runTimeStr.value = `${formatNum(days)}天 ${formatNum(hours)}时 ${formatNum(minutes)}分 ${formatNum(seconds)}秒`
 }
 
-const isLoggedIn = computed(()=> useIsLoginState().value)
-const siteStatus = computed(()=> sysConfig.value.siteStatus)
-const showChatWidget = computed(()=> sysConfig.value.showChatWidget)
-const ossHost = computed(()=> sysConfig.value.ossHost)
-const createSiteTime = computed(()=> sysConfig.value.createSiteTime)
-const noticeContent = computed(()=>sysConfig.value.noticeContent)
-const siteName = computed(()=>sysConfig.value.siteName)
-const siteLogo = computed(()=>sysConfig.value.siteLogo)
-const homeBackgroundImage = computed(()=>sysConfig.value.homeBackgroundImage)
-const masterWechat = computed(()=>sysConfig.value.masterWechat)
-const masterQQ = computed(()=>sysConfig.value.masterQQ)
-const masterGithub = computed(()=>sysConfig.value.masterGithub)
-const icpRecord = computed(()=>sysConfig.value.icpRecord)
+const isLoggedIn = computed(() => useIsLoginState().value)
+const siteStatus = computed(() => sysConfig.value.siteStatus)
+const showChatWidget = computed(() => sysConfig.value.showChatWidget)
+const ossHost = computed(() => sysConfig.value.ossHost)
+const createSiteTime = computed(() => sysConfig.value.createSiteTime)
+const noticeContent = computed(() => sysConfig.value.noticeContent)
+const siteName = computed(() => sysConfig.value.siteName)
+const siteLogo = computed(() => sysConfig.value.siteLogo)
+const homeBackgroundImage = computed(() => sysConfig.value.homeBackgroundImage)
+const masterWechat = computed(() => sysConfig.value.masterWechat)
+const masterQQ = computed(() => sysConfig.value.masterQQ)
+const masterGithub = computed(() => sysConfig.value.masterGithub)
+const icpRecord = computed(() => sysConfig.value.icpRecord)
 
-const checkSiteStatus =  ()=>{ if (siteStatus.value !=='1') navigateTo('/maintenance') }
-
-onMounted(async () => {
+const checkSiteStatus = () => {
+  if (siteStatus.value !== '1') navigateTo('/maintenance')
+}
+// 🎯 补全二：建立全局 DOM 状态联动监听机
+watch(isDark, (newVal) => {
+  if (typeof window !== 'undefined') {
+    if (newVal) {
+      document.documentElement.classList.add('dark')
+      localStorage.setItem('blog_theme', 'dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+      localStorage.setItem('blog_theme', 'light')
+    }
+  }
+}, {immediate: false}) // 监听翻转
+onMounted( () => {
   checkLocalAuth()
   calculateSystemRunTime()
   syncAuthWithStorage()
-  await fetchHitokoto()
+  fetchHitokoto()
   if (typeof window !== 'undefined') {
     runTimer = setInterval(calculateSystemRunTime, 1000)
     window.addEventListener('scroll', () => isScrolled.value = window.scrollY > 50)
     isScrolled.value = window.scrollY > 50
   }
-  await loadCategories()
-  await loadNextArticlesPage()
-  await checkSiteStatus()
+  loadCategories()
+  loadNextArticlesPage()
+  checkSiteStatus()
+
+  // 🎯 补全三：页面初始化挂载时，读取本地缓存或操作系统默认皮肤，防止刷新时白屏闪烁
+  if (typeof window !== 'undefined') {
+    const savedTheme = localStorage.getItem('theme') || localStorage.getItem('blog_theme')
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      isDark.value = true
+      document.documentElement.classList.add('dark')
+    } else {
+      isDark.value = false
+      document.documentElement.classList.remove('dark')
+    }
+
+    runTimer = setInterval(calculateSystemRunTime, 1000)
+    window.addEventListener('scroll', () => isScrolled.value = window.scrollY > 50)
+    isScrolled.value = window.scrollY > 50
+  }
   setupArticleScrollSensor()
   connectWebSocket()
 })
@@ -1292,39 +1179,122 @@ onBeforeUnmount(() => {
 .drawer-fade-enter-active, .drawer-fade-leave-active {
   transition: all 0.3s ease;
 }
+
 .drawer-fade-enter-from, .drawer-fade-leave-to {
   opacity: 0;
 }
+
 .animate-drawer-slide {
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 .drawer-fade-enter-from .animate-drawer-slide,
 .drawer-fade-leave-to .animate-drawer-slide {
   transform: translateX(100%);
 }
 
-.toast-fade-enter-active, .toast-fade-leave-active { transition: opacity 0.25s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-.toast-fade-enter-from, .toast-fade-leave-to { opacity: 0; transform: translate(-50%, -10px); }
-.animate-fade-in { animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.toast-fade-enter-active, .toast-fade-leave-active {
+  transition: opacity 0.25s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
-.player-slide-enter-active, .player-slide-leave-active { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.player-slide-enter-from, .player-slide-leave-to { opacity: 0; transform: translateY(20px) scale(0.95); }
+.toast-fade-enter-from, .toast-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -10px);
+}
 
-.chat-slide-enter-active, .chat-slide-leave-active { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-.chat-slide-enter-from, .chat-slide-leave-to { opacity: 0; transform: translateY(30px) scale(0.9); }
+.animate-fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
 
-@keyframes waveJump1 { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(3.2); } }
-@keyframes waveJump2 { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(2.4); } }
-@keyframes waveJump3 { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(4.0); } }
-@keyframes waveJump4 { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.8); } }
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
-.animate-wave-bar-1 { animation: waveJump1 0.7s ease-in-out infinite; }
-.animate-wave-bar-2 { animation: waveJump2 0.55s ease-in-out infinite alternate; }
-.animate-wave-bar-3 { animation: waveJump3 0.8s ease-in-out infinite; }
-.animate-wave-bar-4 { animation: waveJump4 0.6s ease-in-out infinite alternate; }
+.player-slide-enter-active, .player-slide-leave-active {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.2); border-radius: 9999px; }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.4); }
+.player-slide-enter-from, .player-slide-leave-to {
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+}
+
+.chat-slide-enter-active, .chat-slide-leave-active {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chat-slide-enter-from, .chat-slide-leave-to {
+  opacity: 0;
+  transform: translateY(30px) scale(0.9);
+}
+
+@keyframes waveJump1 {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(3.2);
+  }
+}
+
+@keyframes waveJump2 {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(2.4);
+  }
+}
+
+@keyframes waveJump3 {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(4.0);
+  }
+}
+
+@keyframes waveJump4 {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.8);
+  }
+}
+
+.animate-wave-bar-1 {
+  animation: waveJump1 0.7s ease-in-out infinite;
+}
+
+.animate-wave-bar-2 {
+  animation: waveJump2 0.55s ease-in-out infinite alternate;
+}
+
+.animate-wave-bar-3 {
+  animation: waveJump3 0.8s ease-in-out infinite;
+}
+
+.animate-wave-bar-4 {
+  animation: waveJump4 0.6s ease-in-out infinite alternate;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.2);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.4);
+}
 </style>

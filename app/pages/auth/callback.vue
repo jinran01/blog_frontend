@@ -4,7 +4,7 @@
       <!-- 流体科技感 Loading 传感器线圈 -->
       <div class="w-12 h-12 rounded-full border-4 border-purple-500 border-t-transparent animate-spin mx-auto"></div>
       <p class="text-xs text-zinc-400 tracking-wider">
-        📡 安全网关正在解算第三方 OAuth 2.0 授权凭证载波...
+        📡 安全网关正在解算第三方 OAuth 2.0 授权凭证...
       </p>
     </div>
   </div>
@@ -33,8 +33,6 @@ onMounted(async () => {
     })
 
     if (res && res.code === 200) {
-      // Object.assign(res)
-      console.log(res)
       // 3. 授权成功：将 Sa-Token 生成的特征令牌存入 localStorage[cite: 1, 2]
       // console.log(res.token)
       localStorage.setItem('blog_token', res.data.token)

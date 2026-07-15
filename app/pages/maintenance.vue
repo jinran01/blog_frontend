@@ -13,7 +13,7 @@
           ⚙️
         </div>
         <span class="text-xs font-bold tracking-[0.2em] uppercase text-zinc-400">
-          Fiee's Blog // Maintenance Link
+          Fiee's Blog
         </span>
       </div>
       <div class="flex items-center space-x-2 text-[10px] bg-zinc-900/80 px-3 py-1 rounded-full border border-zinc-800">
@@ -30,10 +30,10 @@
 
       <div class="space-y-3">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-yellow-500">
-          多维数据矩阵底座重构
+          网站进行维护升级
         </h1>
         <p class="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed font-sans">
-          为了提供更高并发的流式交互体验，系统正在对 Spring Boot 3 与底层存储集群进行无缝热迁移复水，请稍后刷新重连。
+          为了提供更高并发的流式交互体验，系统正在进行系统维护升级中，请稍后刷新重连。
         </p>
       </div>
 
@@ -71,7 +71,7 @@
     </main>
 
     <footer class="relative z-10 max-w-7xl mx-auto px-6 w-full h-16 flex items-center justify-center border-t border-zinc-900/40 text-[11px] text-zinc-600 font-mono">
-      <span>&copy; 2026 Fiee's Blog. Maintenance Engine Secured by Aliyun OSS & Spring Boot 3</span>
+      <span>© 2026 www.aifiee.cn. All rights reserved.</span>
     </footer>
 
     <Transition name="toast-fade">
@@ -89,8 +89,7 @@ const showToast = ref(false)
 const toastMessage = ref('')
 
 // 🌟 设定系统维护结束的终止物理时间戳（例如设为 2026年6月25日 00:00:00）
-const targetEndTime = new Date(2026, 5, 25, 0, 0, 0).getTime()
-
+const targetEndTime = Date.now() + 2 * 60 * 60 * 1000;
 const countdown = ref({
   days: 0,
   hours: 0,

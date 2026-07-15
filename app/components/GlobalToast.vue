@@ -2,14 +2,13 @@
   <Transition name="global-toast-fade">
     <div
         v-if="toast.show"
-        class="global-toast-container"
+        class="global-toast-container bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-zinc-100 transition-colors duration-300"
         :class="[`toast-type-${toast.type}`]"
     >
       <span class="toast-icon">
         <template v-if="toast.type === 'success'">🎉</template>
         <template v-else-if="toast.type === 'error'">🚨</template>
         <template v-else-if="toast.type === 'warning'">⚠️</template>
-<!--        <template v-else>📡</template>-->
         <template v-else></template>
       </span>
 
@@ -45,10 +44,7 @@ const toast = useToastState()
   letter-spacing: 0.05em !important;
   box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.3) !important;
 
-  /* 统一全时白色底座（与你的登录弹窗风格完美对齐） */
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
+  /* 🎯 调整二：删除了写死的 #ffffff / #cbd5e1 / #0f172a 原生属性，全量释放给模板层的 Tailwind 代理 */
 }
 
 .toast-text {

@@ -53,5 +53,4 @@ export const useProfileModalState = () => useState('global_profile_modal_visible
 // 2. 一键唤醒个人资料主控舱
 export const openUserProfileModal = () => {
     useProfileModalState().value = true
-    console.log("🛰️ [状态网关] 个人资料控制舱信号开火！")
 }

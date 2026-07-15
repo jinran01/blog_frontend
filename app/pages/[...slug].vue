@@ -7,20 +7,20 @@
       <div class="absolute bottom-1/3 right-1/4 w-[400px] h-[400px] rounded-full bg-purple-500/10 blur-[100px] animate-pulse" style="animation-delay: -3s;"></div>
     </div>
 
-    <header class="relative z-10 max-w-7xl mx-auto px-6 w-full h-20 flex items-center justify-between border-b border-zinc-900/60 backdrop-blur-sm">
-      <div class="flex items-center space-x-3">
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-black text-xs shadow-md shadow-blue-500/10">
-          X
-        </div>
-        <span class="text-xs font-bold tracking-[0.2em] uppercase text-zinc-400">
-          Fiee's Blog // Router Sentinel
-        </span>
-      </div>
-      <div class="flex items-center space-x-2 text-[10px] bg-zinc-900/80 px-3 py-1 rounded-full border border-zinc-800">
-        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
-        <span class="text-rose-500 font-bold tracking-widest uppercase">SIGNAL_LOST_404</span>
-      </div>
-    </header>
+<!--    <header class="relative z-10 max-w-7xl mx-auto px-6 w-full h-20 flex items-center justify-between border-b border-zinc-900/60 backdrop-blur-sm">-->
+<!--      <div class="flex items-center space-x-3">-->
+<!--        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-black text-xs shadow-md shadow-blue-500/10">-->
+<!--          X-->
+<!--        </div>-->
+<!--        <span class="text-xs font-bold tracking-[0.2em] uppercase text-zinc-400">-->
+<!--          Fiee's Blog // Router Sentinel-->
+<!--        </span>-->
+<!--      </div>-->
+<!--      <div class="flex items-center space-x-2 text-[10px] bg-zinc-900/80 px-3 py-1 rounded-full border border-zinc-800">-->
+<!--        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>-->
+<!--        <span class="text-rose-500 font-bold tracking-widest uppercase">SIGNAL_LOST_404</span>-->
+<!--      </div>-->
+<!--    </header>-->
 
     <main class="relative z-10 flex-1 max-w-3xl mx-auto px-6 flex flex-col justify-center items-center text-center space-y-8">
 
@@ -38,7 +38,7 @@
           🚨 目标路由节点不存在或已被物理抹除
         </h3>
         <p class="text-xs text-zinc-500 max-w-md mx-auto font-sans leading-relaxed">
-          您所发射的 URL 访问波段未能命中集群中任何有效的博文或控制仓路由线槽。该信道已被 Sentinel 哨兵熔断保护。
+          您所访问的 URL 不存在或者已被禁止访问。
         </p>
       </div>
 
@@ -61,14 +61,14 @@
             @click="goBackHistory"
             class="px-5 py-2.5 bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white text-xs font-bold rounded-xl transition-colors active:scale-95 cursor-pointer"
         >
-          [ ← 撤回上一级信道 ]
+          [ ← 撤回上一级目录 ]
         </button>
       </div>
 
     </main>
 
     <footer class="relative z-10 max-w-7xl mx-auto px-6 w-full h-16 flex items-center justify-center border-t border-zinc-900/40 text-[11px] text-zinc-600 font-mono">
-      <span>&copy; 2026 Fiee's Blog. Route Gateway Secured by Nuxt 4 Protocol</span>
+      <span>© 2026 www.aifiee.cn. All rights reserved.</span>
     </footer>
   </div>
 </template>

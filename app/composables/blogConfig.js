@@ -64,8 +64,6 @@ export const loadSystemConfig = async () => {
                 // 自动解算站点稳定运行时间戳
                 createSiteTime: configRes.data.createSiteTime ? new Date(configRes.data.createSiteTime).getTime() : ''
             }
-
-            console.log("📡 [状态中枢] 全量多变量矩阵解算装填完毕！当前站点:", config.value.siteName)
         }
     } catch (e) {
         console.error("🚨 全局参数同步降级失败:", e.message)
