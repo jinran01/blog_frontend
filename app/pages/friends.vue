@@ -17,14 +17,29 @@
     <div class="h-16 w-full"></div>
 
     <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 flex-1 animate-matrix-fade bg-transparent">
+      <!-- 友链页顶部看板区域 -->
       <div class="border-b border-slate-200 dark:border-zinc-800 pb-6 mb-10 relative select-none">
         <div class="absolute -top-1 -left-1 w-2 h-2 bg-purple-600 animate-pulse"></div>
-        <div class="flex items-center space-x-3 mb-2">
-          <span class="w-1.5 h-4 bg-purple-600 rounded-sm"></span>
-          <h2 class="text-sm font-black tracking-[0.2em] text-slate-950 dark:text-zinc-100 uppercase">
-            量子缠绕
-          </h2>
+
+        <!-- 🎯 核心修改：利用 justify-between 将标题和按钮分别推向最左和最右 -->
+        <div class="flex items-center justify-between mb-2">
+          <!-- 左侧标题 -->
+          <div class="flex items-center space-x-3">
+            <span class="w-1.5 h-4 bg-purple-600 rounded-sm"></span>
+            <h2 class="text-sm font-black tracking-[0.2em] text-slate-950 dark:text-zinc-100 uppercase">
+              量子缠绕
+            </h2>
+          </div>
+
+          <!-- 🎯 右侧红框位置：精致胶囊按钮 -->
+          <button
+              @click="scrollToApplySection"
+              class="px-4 py-2 bg-purple-500/10 hover:bg-purple-500 text-purple-600 hover:text-white border border-purple-500/20 hover:border-purple-500 rounded-lg text-[10px] font-bold transition-all duration-300 flex items-center space-x-1 cursor-pointer shadow-sm"
+          >
+            <span>申请友链</span>
+          </button>
         </div>
+
         <p class="text-xs text-slate-500 dark:text-zinc-400 font-sans leading-relaxed">
           分布式数据链节点，排名不分先后。当前集群已建立 <span class="text-purple-600 dark:text-purple-400 font-bold font-mono tabular-nums">{{ friendsList.length }}</span> 个核心信道连接。
         </p>
@@ -67,7 +82,7 @@
         </a>
       </div>
 
-      <div class="mt-16 bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-sm">
+      <div id="apply-section" class="mt-16 bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-sm scroll-mt-24">
         <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-purple-500/5 via-transparent to-transparent pointer-events-none"></div>
 
         <h3 class="text-sm font-black text-slate-900 dark:text-zinc-200 uppercase tracking-[0.2em] mb-6 flex items-center select-none">
@@ -315,6 +330,18 @@ const copyText = (text) => {
     }).catch(() => {
       showToast('❌ 复制失败：请检查浏览器权限。', 'error')
     })
+  }
+}
+// 🎯 核心新增：锚点平滑穿梭控制
+const scrollToApplySection = () => {
+  if (typeof document !== 'undefined') {
+    const element = document.getElementById('apply-section')
+    if (element) {
+      element.scrollIntoView({
+        behavior: 'smooth', // 👈 丝滑滚动
+        block: 'start'      // 👈 顶部对齐
+      })
+    }
   }
 }
 onMounted(() => {

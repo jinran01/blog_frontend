@@ -29,11 +29,13 @@
         <div
             class="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/40 to-slate-50 dark:to-zinc-950 transition-colors duration-500"></div>
         <div class="absolute inset-0 grid-layer opacity-25 dark:opacity-35"></div>
-        <div
-            class="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>
-        <div
-            class="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse"
-            style="animation-delay: -3s;"></div>
+<!--        <div-->
+<!--            class="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>-->
+<!--        <div-->
+<!--            class="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse"-->
+<!--            style="animation-delay: -3s;"></div>-->
+        <div class="hidden md:block absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>
+        <div class="hidden md:block absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse" style="animation-delay: -3s;"></div>
       </div>
 
       <div class="relative z-10 max-w-5xl mx-auto px-6 text-center select-none flex flex-col items-center pt-12">
@@ -630,11 +632,9 @@ const fetchHitokoto = async () => {
     // data.hitokoto 是一言接口返回的句子主体
     // 如果你想连作者一起打印，可以改成：`${data.hitokoto} —— —— ${data.from}`
     const fullText = `${data.hitokoto} —— ${data.from}`
-    // console.log(data.from_who)
     // 触发打字机效果
     typeWriter(fullText, 80)
   } catch (error) {
-    console.error('获取一言失败，执行友好兜底:', error)
     // 兜底策略：如果接口挂了，依然显示你原本那句很酷的话
     typeWriter('长风破浪会有时，直挂云帆济沧海', 80)
   }

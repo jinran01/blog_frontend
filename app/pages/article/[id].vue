@@ -136,7 +136,7 @@
             <div v-if="!isLoggedIn"
                  class="w-full flex flex-col items-center justify-center py-6 text-center text-xs space-y-3">
               <span class="text-zinc-400 tracking-wide flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>🔒 核心传输端处于锁定态，部署评论信号需要全栈身份鉴权
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>🔒 核心传输端处于锁定态，评论需要先进行登录
               </span>
               <button @click="openGlobalAuth(true)"
                       class="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold rounded-xl text-xs cursor-pointer">
@@ -155,13 +155,13 @@
                   <span v-else class="text-[10px]">🛸</span>
                 </div>
 
-                <span class="font-bold truncate text-xs w-0 flex-grow break-all" :title="userInfo.username">
-                  {{ userInfo.username }}
+                <span class="font-bold truncate text-xs w-0 flex-grow break-all" :title="userInfo.nickname">
+                  {{ userInfo.nickname }}
                 </span>
               </div>
               <div>
                 <textarea v-model="commentContent" rows="3"
-                          placeholder="在此输入您的独到见解，通过安全中枢审计部署发射..."
+                          placeholder="在此输入您的独到见解..."
                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-cyan-500 text-zinc-900 dark:text-zinc-100"></textarea>
               </div>
               <div class="flex justify-end">
@@ -185,18 +185,18 @@
                 </div>
                 <div class="flex-1 space-y-1 min-w-0">
                   <div class="flex items-center justify-between gap-2 min-w-0">
-                    <span class="text-xs font-bold text-zinc-900 dark:text-zinc-200 truncate break-all max-w-[100px] sm:max-w-[180px]" :title="comment.author">
-                      {{ comment.author }}
+                    <span class="text-xs font-bold text-zinc-900 dark:text-zinc-200 truncate break-all max-w-[100px] sm:max-w-[180px]" :title="comment.nickname">
+                      {{ comment.nickname }}
                     </span>
                     <span class="text-[10px] text-zinc-400 flex-shrink-0">{{ comment.time }}</span>
                   </div>
 
                   <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 break-all">{{ comment.content }}</p>
                   <div class="pt-1 flex justify-end">
-                    <button @click="showReplyForm(comment.id, comment.author, 'root')"
+                    <button @click="showReplyForm(comment.id, comment.nickname, 'root')"
                             class="text-[10px] text-cyan-500 hover:underline px-2 py-0.5 rounded bg-cyan-500/5 cursor-pointer">
                       [ {{
-                        (activeReplyCommentId === comment.id && replyTargetUser === comment.author && activeReplyId === 'root') ? '取消' : '回复'
+                        (activeReplyCommentId === comment.id && replyTargetUser === comment.nickname && activeReplyId === 'root') ? '取消' : '回复'
                       }} ]
                     </button>
                   </div>
@@ -215,7 +215,7 @@
                       @click="submitReply(comment.id, activeReplyId !== 'root' ? comment.replies.find(r => (r.id === activeReplyId || r.content === activeReplyId)) : undefined)"
                       :disabled="isSubmittingReply"
                       class="px-3 py-1.5 bg-zinc-900 dark:bg-cyan-500 text-white dark:text-black text-[10px] rounded-lg font-bold disabled:opacity-50 cursor-pointer">
-                    SUBMIT_REPLY
+                    回复
                   </button>
                 </div>
               </div>
@@ -234,8 +234,8 @@
                   <div
                       class="flex-1 space-y-0.5 bg-zinc-50/50 dark:bg-zinc-900/30 p-2.5 rounded-2xl border border-zinc-100 dark:border-zinc-900 min-w-0">
                     <div class="flex items-center justify-between gap-2 min-w-0">
-                      <span class="font-bold text-zinc-800 dark:text-zinc-200 truncate break-all max-w-[80px] sm:max-w-[140px]" :title="reply.author">
-                        {{ reply.author }}
+                      <span class="font-bold text-zinc-800 dark:text-zinc-200 truncate break-all max-w-[80px] sm:max-w-[140px]" :title="reply.nickname">
+                        {{ reply.nickname }}
                       </span>
                       <span class="text-[9px] text-zinc-400 flex-shrink-0">{{ reply.time }}</span>
                     </div>
@@ -245,7 +245,7 @@
                     </p>
 
                     <div class="pt-1 flex justify-end">
-                      <button @click="showReplyForm(comment.id, reply.author, reply.id || reply.content)"
+                      <button @click="showReplyForm(comment.id, reply.nickname, reply.id || reply.content)"
                               class="text-[9px] text-cyan-500/80 hover:underline cursor-pointer">
                         [ {{
                           (activeReplyCommentId === comment.id && (activeReplyId === reply.id || activeReplyId === reply.content)) ? '取消' : '回复'
@@ -301,8 +301,8 @@
               </div>
             </div>
 
-            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-[full] block mx-auto text-sm" :title="article?.author">
-              {{ article ? article.author : 'Loading..' }}
+            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-[full] block mx-auto text-sm" :title="article?.nickname">
+              {{ article ? article.nickname : 'Loading..' }}
             </h3>
 
             <p class="text-xs text-zinc-400 italic px-2">"技术漫客，极客控制台内容发布者。"</p>
@@ -520,7 +520,7 @@ const submitComment = async () => {
       if (isAuditComment.value === '0'){
         showToast('🚀 主评论发射成功！已通过安全审计。')
       }else {
-        showToast('🚀 待管理员审核通过','warning')
+        showToast('待管理员审核通过','warning')
       }
       comments.value = []
       rootPageNum.value = 1

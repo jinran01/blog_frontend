@@ -92,7 +92,7 @@
                   alt="Avatar"/>
               <span v-else class="text-[10px]">🛸</span>
             </div>
-            <span class="font-bold truncate">{{ userInfo.username }}</span>
+            <span class="font-bold truncate">{{ userInfo.nickname }}</span>
           </div>
 
           <input
@@ -124,7 +124,7 @@ import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composable
 import {showToast} from "~/composables/useTost.js";
 
 const isLoggedIn = computed(()=> useIsLoginState().value)
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'})))
+const userInfo = ref(useState('global_auth_user_info_data', () => ({ nickname: '', avatar: '🛸'})))
 
 const ossHost = ref('https://aifiee-blog.oss-cn-beijing.aliyuncs.com')
 const submitting = ref(false)
@@ -197,8 +197,8 @@ const fetchServerMessages = async () => {
     }
   } catch (err) {
     serverMessages.value = [
-      { id: 1, username: 'Fiee', content: '欢迎来到全息控制舱！Nuxt 4 极客体验全开中。', avatar: '👩‍💻' },
-      { id: 2, username: 'Cyber_Agent', content: '全站 CDN 加速加持，弹幕流动毫无卡顿！', avatar: '🤖' }
+      { id: 1, nickname: 'Fiee', content: '欢迎来到全息控制舱！Nuxt 4 极客体验全开中。', avatar: '👩‍💻' },
+      { id: 2, nickname: 'Cyber_Agent', content: '全站 CDN 加速加持，弹幕流动毫无卡顿！', avatar: '🤖' }
     ]
   }
 }
@@ -207,7 +207,7 @@ const handleLogout = () => {
   localStorage.removeItem('blog_token')
   localStorage.removeItem('blog_userInfo')
   useIsLoginState().value = false
-  userInfo.value = { username: '', avatar: '🛸' }
+  userInfo.value = { nickname: '', avatar: '🛸' }
   showToast('🔒 选线已安全切断，全栈凭证已卸载。')
 }
 
@@ -258,7 +258,7 @@ const runBarrageEngineLoop = () => {
   if (activeBarrages.value.length < 6 && now - lastMessageTime > 1800 && serverMessages.value.length > 0) {
     const randomIndex = Math.floor(Math.random() * serverMessages.value.length)
     const item = serverMessages.value[randomIndex]
-    createBarrageInstance(item.username, item.content, item.avatar, item.username === userInfo.value.username, item.tag || '')
+    createBarrageInstance(item.nickname, item.content, item.avatar, item.nickname === userInfo.value.nickname, item.tag || '')
     lastMessageTime = now
   }
   animationId = requestAnimationFrame(runBarrageEngineLoop)
@@ -282,7 +282,7 @@ const launchBarrage = async () => {
     })
 
     if (res && res.code === 200) {
-      createBarrageInstance(userInfo.value.username, barrageContent.value.trim(), userInfo.value.avatar, true)
+      createBarrageInstance(userInfo.value.nickname, barrageContent.value.trim(), userInfo.value.avatar, true)
       showToast('🚀 广播部署完毕！已成功注入主全息屏幕。')
       barrageContent.value = ''
       await fetchServerMessages()
@@ -300,7 +300,7 @@ const launchBarrage = async () => {
       showToast('⚠️ 信号发射过载：全息多轨道冷却中，请勿频繁刷屏。')
     } else {
       console.warn('后端链路连通受限，本地沙箱安全假落库。')
-      createBarrageInstance(userInfo.value.username, barrageContent.value.trim(), userInfo.value.avatar, true)
+      createBarrageInstance(userInfo.value.nickname, barrageContent.value.trim(), userInfo.value.avatar, true)
       showToast('🛸 仿真沙箱广播成功。')
       barrageContent.value = ''
     }
@@ -322,7 +322,7 @@ onMounted( () => {
   loadSystemConfig()
   checkSiteStatus()
   if (serverMessages.value.length > 0) {
-    createBarrageInstance(serverMessages.value[0].username, serverMessages.value[0].content, serverMessages.value[0].avatar)
+    createBarrageInstance(serverMessages.value[0].nickname, serverMessages.value[0].content, serverMessages.value[0].avatar)
   }
 
   if (typeof window !== 'undefined') {

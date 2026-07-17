@@ -6,6 +6,7 @@
     <GlobalAuthModal />
     <GlobalToast />
     <UserProfileModal />
+    <ScrollToTop />
   </div>
 </template>
 
