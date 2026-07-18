@@ -54,13 +54,11 @@
             </h1>
 
             <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400 dark:text-zinc-500 min-w-0">
-
               <span class="flex items-center space-x-1 text-zinc-700 dark:text-zinc-300 min-w-0 max-w-[80px] sm:max-w-[150px]">
                 <span class="font-bold truncate break-all" :title="article.author">
                   {{ article.author }}
                 </span>
               </span>
-
               <span class="flex-shrink-0">•</span>
               <span class="flex-shrink-0">{{ article.createTime }}</span>
               <span class="flex-shrink-0">•</span>
@@ -146,8 +144,9 @@
 
             <div v-else class="space-y-4">
               <div
-                  class="flex items-center space-x-2 px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-400 max-w-[140px] sm:max-w-[200px] min-w-0 overflow-hidden">
+                  class="flex items-center space-x-2 px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-400 w-auto min-w-[100px] max-w-[160px] sm:max-w-[220px] flex-shrink-0 overflow-hidden">
 
+                <!-- 头像固定大小，不受容器缩放影响 -->
                 <div
                     class="w-7 h-7 rounded-full overflow-hidden border border-cyan-500/30 bg-zinc-950 flex-shrink-0 flex items-center justify-center">
                   <img v-if="isImgAvatar(userInfo.avatar)" :src="resolveUserAvatar(userInfo.avatar)"
@@ -155,16 +154,48 @@
                   <span v-else class="text-[10px]">🛸</span>
                 </div>
 
-                <span class="font-bold truncate text-xs w-0 flex-grow break-all" :title="userInfo.nickname">
-                  {{ userInfo.nickname }}
-                </span>
+                <!-- 文本自适应占满剩余空间，并支持超长截断 -->
+                <span class="font-bold text-xs truncate flex-1 min-w-0 break-all" :title="userInfo.nickname">
+    {{ userInfo.nickname }}
+  </span>
               </div>
               <div>
                 <textarea v-model="commentContent" rows="3"
                           placeholder="在此输入您的独到见解..."
                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-cyan-500 text-zinc-900 dark:text-zinc-100"></textarea>
               </div>
-              <div class="flex justify-end">
+
+              <!-- 🎯 改造点一：主评论框底部工具条 -->
+              <div class="flex justify-between items-center relative">
+                <!-- Emoji 选择器 -->
+                <div class="relative">
+                  <button @click="showMainEmoji = !showMainEmoji"
+                          class="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 text-[11px] font-bold hover:text-cyan-500 dark:hover:text-cyan-400 transition-colors bg-white dark:bg-zinc-900 cursor-pointer">
+                    😊
+                  </button>
+                  <div v-if="showMainEmoji"
+                       class="absolute bottom-10 left-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-2.5 rounded-2xl shadow-xl z-30 w-64 animate-fade-in select-none">
+                    <!-- A. Tab 分类选择头 -->
+                    <div class="flex gap-1.5 border-b border-zinc-100 dark:border-zinc-900 pb-1.5 mb-1.5 overflow-x-auto text-[11px] font-bold text-zinc-400">
+    <span v-for="(emojis, catName) in emojiCategories" :key="catName"
+          @click="currentTab = catName"
+          class="cursor-pointer px-1.5 py-0.5 rounded transition-colors"
+          :class="currentTab === catName ? 'text-cyan-500 bg-cyan-500/10' : 'hover:text-zinc-600 dark:hover:text-zinc-200'">
+      {{ catName }}
+    </span>
+                    </div>
+
+                    <!-- B. 表情矩阵流动格槽（加了 max-h-36 锁死高度，自带暗色自适应滚动条） -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-base max-h-36 overflow-y-auto pr-1">
+    <span v-for="emoji in emojiCategories[currentTab]" :key="emoji"
+          @click="appendMainEmoji(emoji)"
+          class="cursor-pointer hover:scale-125 transition-transform p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-900">
+      {{ emoji }}
+    </span>
+                    </div>
+                  </div>
+                </div>
+
                 <button @click="submitComment" :disabled="isSubmittingComment"
                         class="px-4 py-2 bg-zinc-900 dark:bg-cyan-500 text-white dark:text-black text-xs rounded-xl font-bold transition-all disabled:opacity-50 cursor-pointer">
                   {{ isSubmittingComment ? 'DEPLOYING...' : '发送评论' }}
@@ -210,7 +241,38 @@
                   }}</span></div>
                 <textarea v-model="replyContent" rows="2" :placeholder="`回复 @${replyTargetUser}...`"
                           class="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-cyan-500 text-zinc-900 dark:text-zinc-100"></textarea>
-                <div class="flex justify-end">
+
+                <!-- 🎯 改造点二：循环体内的子回复框工具条 -->
+                <div class="flex justify-between items-center relative">
+                  <!-- 子回复专用的独立关联 Emoji 舱 -->
+                  <div class="relative">
+                    <button @click="toggleReplyEmoji(comment.id)"
+                            class="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 text-[10px] font-bold hover:text-cyan-500 transition-colors bg-white dark:bg-zinc-950 cursor-pointer">
+                      😊
+                    </button>
+                    <div v-if="activeReplyEmojiId === comment.id"
+                         class="absolute bottom-9 left-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-2.5 rounded-2xl shadow-xl z-30 w-60 animate-fade-in select-none">
+                      <!-- A. Tab 分类选择头 -->
+                      <div class="flex gap-1.5 border-b border-zinc-100 dark:border-zinc-900 pb-1.5 mb-1.5 overflow-x-auto text-[10px] font-bold text-zinc-400">
+    <span v-for="(emojis, catName) in emojiCategories" :key="catName"
+          @click="currentTab = catName"
+          class="cursor-pointer px-1.5 py-0.5 rounded transition-colors"
+          :class="currentTab === catName ? 'text-cyan-500 bg-cyan-500/10' : 'hover:text-zinc-600 dark:hover:text-zinc-200'">
+      {{ catName }}
+    </span>
+                      </div>
+
+                      <!-- B. 表情矩阵流动格槽 -->
+                      <div class="grid grid-cols-7 gap-1 text-center text-base max-h-32 overflow-y-auto pr-1">
+    <span v-for="emoji in emojiCategories[currentTab]" :key="emoji"
+          @click="appendReplyEmoji(emoji)"
+          class="cursor-pointer hover:scale-125 transition-transform p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-900">
+      {{ emoji }}
+    </span>
+                      </div>
+                    </div>
+                  </div>
+
                   <button
                       @click="submitReply(comment.id, activeReplyId !== 'root' ? comment.replies.find(r => (r.id === activeReplyId || r.content === activeReplyId)) : undefined)"
                       :disabled="isSubmittingReply"
@@ -300,11 +362,9 @@
                 <span v-else class="text-lg">{{ article?.avatar || '🧑‍💻' }}</span>
               </div>
             </div>
-
             <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-[full] block mx-auto text-sm" :title="article?.nickname">
               {{ article ? article.nickname : 'Loading..' }}
             </h3>
-
             <p class="text-xs text-zinc-400 italic px-2">"技术漫客，极客控制台内容发布者。"</p>
           </div>
         </div>
@@ -338,6 +398,7 @@ import {$apiFetch} from "~/composables/useApi"
 // 🌟 强行引入全局标准网关，斩断任何组件层级阻断，100% 实现开火弹出！
 import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
 import {showToast} from "~/composables/useTost.js";
+import {allEmojis} from "~~/assets/emojis.js";
 
 const route = useRoute()
 let articleId = route.params.id
@@ -364,6 +425,10 @@ const localViews = ref(0)
 const commentContent = ref('')
 const isSubmittingComment = ref(false)
 
+// 2. 表情
+const emojiCategories = ref(allEmojis)
+const currentTab = ref('😀') // 默认激活第一个分类
+
 // 级联互动多维坐标系
 const activeReplyCommentId = ref(null)
 const activeReplyId = ref(null)
@@ -389,6 +454,23 @@ const siteStatus = computed(()=>sysConfig.value.siteStatus)
 const isAuditComment = computed(()=>sysConfig.value.isAuditComment)
 
 const isDark = ref(false)
+
+// 主评论框状态
+const showMainEmoji = ref(false)
+const appendMainEmoji = (emoji) => {
+  commentContent.value += emoji
+  showMainEmoji.value = false
+}
+
+// 级联回复框状态
+const activeReplyEmojiId = ref(null)
+const toggleReplyEmoji = (commentId) => {
+  activeReplyEmojiId.value = activeReplyEmojiId.value === commentId ? null : commentId
+}
+const appendReplyEmoji = (emoji) => {
+  replyContent.value += emoji
+  activeReplyEmojiId.value = null
+}
 
 // 🎯 极客补全：监听暗黑模式切换，同步调度根标签并落库
 watch(isDark, (newVal) => {
@@ -590,6 +672,9 @@ const showReplyForm = (rootCommentId, targetUsername, replyId = null) => {
     openGlobalAuth(true);
     return
   }
+  // 🎯 清理表情框状态
+  activeReplyEmojiId.value = null;
+
   if (activeReplyCommentId.value === rootCommentId && replyTargetUser.value === targetUsername && activeReplyId.value === replyId) {
     activeReplyCommentId.value = null;
     activeReplyId.value = null;

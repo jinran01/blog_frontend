@@ -465,19 +465,25 @@
             </div>
           </div>
 
-          <div class="relative">
+          <!-- 🎯 改造点：加上 ref="emojiContainerRef" -->
+          <div class="relative" ref="emojiContainerRef">
+            <!-- 限制高度的扁平化表情舱 -->
             <div v-if="showEmojiPicker"
-                 class="absolute bottom-11 left-0 right-0 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-2.5 rounded-xl shadow-xl z-20 grid grid-cols-7 gap-1.5 text-center animate-fade-in text-base sm:text-lg">
-              <span v-for="emoji in emojiList" :key="emoji" @click="appendEmoji(emoji)"
-                    class="cursor-pointer hover:scale-125 transition-transform p-1 rounded hover:bg-slate-100 dark:hover:bg-zinc-900">{{
-                  emoji
-                }}</span>
+                 class="absolute bottom-11 left-0 bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-2 rounded-2xl shadow-xl z-20 w-60 animate-fade-in select-none">
+              <!-- 核心滚动机舱 -->
+              <div class="grid grid-cols-7 gap-1 text-center text-base max-h-36 overflow-y-auto pr-1">
+      <span v-for="emoji in emojiList" :key="emoji"
+            @click="appendEmoji(emoji)"
+            class="cursor-pointer hover:scale-125 transition-transform p-0.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900">
+        {{ emoji }}
+      </span>
+              </div>
             </div>
 
             <div class="flex items-center space-x-2 px-1 py-1 text-xs">
               <button @click="showEmojiPicker = !showEmojiPicker"
                       class="px-2 py-1 rounded bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-purple-500 transition-colors cursor-pointer font-bold">
-                😊 EMOJI
+                😊 表情
               </button>
               <button
                   @mousedown="startVoiceRecord"
@@ -551,6 +557,7 @@ import {ref, computed, onMounted, onBeforeUnmount, inject, nextTick} from 'vue'
 import {$apiFetch} from "~/composables/useApi.js"
 import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
 import {showToast} from "~/composables/useTost.js";
+import {baseEmojiList} from "~~/assets/emojis.js";
 
 // 🌟 新增：专门追踪移动端抽屉栏侧边舱响应式展开状态的状态锁
 const isMobileMenuExpanded = ref(false)
@@ -570,10 +577,12 @@ const isChatExpanded = ref(false)
 const newChatMessage = ref('')
 const showEmojiPicker = ref(false)
 const isRecordingVoice = ref(false)
+// 定义与模板中 ref 绑定的容器指针
+const emojiContainerRef = ref(null)
 
 const sysConfig = useSysConfigState()
 const currentlyPlayingUrl = ref(null)
-const emojiList = ref(['😊', '🚀', '💻', '🛸', '👍', '🔥', '✨', '👀', '🎉', '💯', '🤔', '🙌', '⚠️', '🛡️'])
+const emojiList = ref(baseEmojiList)
 
 const chatMessages = ref([
   {
@@ -607,6 +616,16 @@ let mediaRecorder = null
 let audioChunks = []
 let recordStartTime = 0
 
+// 编写判定外部点击的函数
+const handleClickOutside = (event) => {
+  // 如果表情框本来就没打开，或者点击的是容器内部区域，什么都不做
+  if (!showEmojiPicker.value || !emojiContainerRef.value) return
+
+  // 利用原生 contains 判定点击的 DOM 元素是否在我们的组件外面
+  if (!emojiContainerRef.value.contains(event.target)) {
+    showEmojiPicker.value = false // 锁死，隐藏面板
+  }
+}
 // 1. 打字机动画核心算法
 const typeWriter = (text, speed = 100) => {
   let index = 0
@@ -1159,12 +1178,15 @@ onMounted( () => {
   }
   setupArticleScrollSensor()
   connectWebSocket()
+  document.addEventListener('click', handleClickOutside)
 })
 
 onBeforeUnmount(() => {
   if (runTimer) clearInterval(runTimer)
   if (articleObserver) articleObserver.disconnect()
   if (wsInstance) wsInstance.close()
+  // 别忘了在组件卸载时移除全局监听，防止内存泄漏
+  document.removeEventListener('click', handleClickOutside)
 })
 </script>
 
