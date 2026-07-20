@@ -1,16 +1,15 @@
-import { useState } from '#app'
+import { useRuntimeConfig, useState } from '#app'
 import {openGlobalAuth, useIsLoginState} from "~/composables/userAuth.js";
 
 /**
  * 🎯 1. 声明并共享全局响应式的 API 根路径状态
  */
 export const useApiBase = () => {
-    // const apiBase = useState('api_base', () => 'http://localhost:8080/')
-    //上线修改生产环境开启这个
-    const apiBase = useState('api_base', () => '')
+    const config = useRuntimeConfig()
+    const apiBase = useState('api_base', () => config.public.apiBase || '')
 
 
-    // 仅在客户端挂载时，尝试从本地缓存中复水恢复
+    // 仅在客户端挂载时，允许本地调试覆盖 API 地址；生产不需要改代码
     if (import.meta.client) {
         const saved = localStorage.getItem('api_base')
         if (saved) {

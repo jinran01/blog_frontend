@@ -31,27 +31,64 @@
           </h2>
         </div>
         <p class="text-xs text-slate-400 dark:text-zinc-500 font-sans leading-relaxed">
-          全量博文资产时序矩阵，按年、月执行流式装填归档。当前共计 <span
+          全量博文资产时序矩阵，按年、月执行流式装填归档。当前已同步 <span
+            class="text-blue-500 dark:text-cyan-400 font-bold font-mono tabular-nums">{{ loadedCount }}</span>/<span
             class="text-blue-500 dark:text-cyan-400 font-bold font-mono tabular-nums">{{ totalCount }}</span> 篇数据。
         </p>
       </div>
 
-      <div class="mb-10 flex flex-wrap gap-2 select-none">
+      <div
+          class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 select-none"
+      >
+        <div
+            class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
+        >
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">总文章</p>
+          <div class="mt-1 flex items-end justify-between gap-3">
+            <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ totalCount }}</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">POSTS</span>
+          </div>
+        </div>
+        <div
+            class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
+        >
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">年份跨度</p>
+          <div class="mt-1 flex items-end justify-between gap-3">
+            <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ archiveYearRange }}</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">YEARS</span>
+          </div>
+        </div>
+        <div
+            class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
+        >
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">最近更新</p>
+          <div class="mt-1 flex items-end justify-between gap-3">
+            <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ latestArchiveDate }}</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">SYNC</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+          class="sticky top-16 z-30 mb-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 flex flex-wrap gap-2 select-none bg-slate-50/85 dark:bg-[#030408]/85 backdrop-blur-md border-y border-slate-200/60 dark:border-zinc-800/70"
+      >
         <button
             @click="selectedYear = 'all'"
             class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 border cursor-pointer active:scale-95"
             :class="[selectedYear === 'all' ? 'bg-slate-900 text-white border-slate-950 dark:bg-white dark:text-zinc-950 dark:border-white shadow-sm' : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-50']"
         >
           全部年份
+          <span class="ml-1 opacity-60 tabular-nums">{{ loadedCount }}</span>
         </button>
         <button
-            v-for="year in availableYears"
-            :key="year"
-            @click="selectedYear = year"
+            v-for="yearItem in availableYears"
+            :key="yearItem.year"
+            @click="selectedYear = yearItem.year"
             class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 border cursor-pointer active:scale-95 tabular-nums"
-            :class="[selectedYear === year ? 'bg-slate-900 text-white border-slate-950 dark:bg-white dark:text-zinc-950 dark:border-white shadow-sm' : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-50']"
+            :class="[selectedYear === yearItem.year ? 'bg-slate-900 text-white border-slate-950 dark:bg-white dark:text-zinc-950 dark:border-white shadow-sm' : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-50']"
         >
-          {{ year }} 年
+          {{ yearItem.year }} 年
+          <span class="ml-1 opacity-60">{{ yearItem.count }}</span>
         </button>
       </div>
 
@@ -72,44 +109,79 @@
             {{ group.year }}
           </div>
 
-          <div class="space-y-4 pt-8">
-            <div
-                v-for="article in group.list"
-                :key="article.id"
-                class="group relative bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 hover:border-blue-500/30 dark:hover:border-cyan-500/30 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-xl hover:shadow-slate-100/50 dark:hover:shadow-zinc-950/40 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <span
-                  class="absolute -left-[31px] sm:-left-[39px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700 border-2 border-white dark:border-zinc-950 group-hover:bg-blue-500 dark:group-hover:bg-cyan-400 group-hover:scale-125 transition-all duration-300 z-10"></span>
-
-              <div class="flex items-start space-x-4 min-w-0">
-                <span
-                    class="text-xs font-bold text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-950 px-2 py-1 rounded-lg tabular-nums mt-0.5 flex-shrink-0 border border-transparent dark:border-zinc-800/40">
-                  {{ formatDateMD(article.createTime) }}
+          <div class="space-y-7 pt-8">
+            <section v-for="month in group.months" :key="`${group.year}-${month.month}`" class="space-y-4">
+              <div class="flex items-center gap-3 pl-1 select-none">
+                <h3 class="text-xs font-black text-slate-500 dark:text-zinc-400 tracking-[0.18em] uppercase tabular-nums flex-shrink-0">
+                  {{ month.month }} 月
+                </h3>
+                <span class="h-px flex-1 bg-slate-200/80 dark:bg-zinc-800"></span>
+                <span class="text-[10px] font-mono text-slate-400 dark:text-zinc-500 tabular-nums flex-shrink-0">
+                  {{ month.list.length }} 篇
                 </span>
-                <div class="min-w-0">
-                  <NuxtLink :to="`/article/${article.id}`">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-zinc-100 group-hover:text-blue-500 dark:group-hover:text-cyan-400 transition-colors cursor-pointer truncate pr-2 font-sans leading-snug">
-                      {{ article.title }}
-                    </h3>
-                  </NuxtLink>
-                  <p class="text-[11px] text-slate-400 dark:text-zinc-500 font-sans mt-1 line-clamp-1">
-                    {{ article.summary }}
-                  </p>
+              </div>
+
+              <div
+                  v-for="article in month.list"
+                  :key="article.id"
+                  role="link"
+                  tabindex="0"
+                  @click="navigateToArticle(article.id)"
+                  @keyup.enter="navigateToArticle(article.id)"
+                  class="group relative bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 hover:border-blue-500/30 dark:hover:border-cyan-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:focus-visible:ring-cyan-400/30 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-xl hover:shadow-slate-100/50 dark:hover:shadow-zinc-950/40 transition-all duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+              >
+                <span
+                    class="absolute -left-[31px] sm:-left-[39px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-zinc-700 border-2 border-white dark:border-zinc-950 group-hover:bg-blue-500 dark:group-hover:bg-cyan-400 group-hover:scale-125 transition-all duration-300 z-10"></span>
+
+                <div class="flex items-start space-x-4 min-w-0">
+                  <span
+                      class="text-xs font-bold text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-950 px-2 py-1 rounded-lg tabular-nums mt-0.5 flex-shrink-0 border border-transparent dark:border-zinc-800/40">
+                    {{ formatDateMD(article.createTime) }}
+                  </span>
+                  <div class="min-w-0">
+                    <NuxtLink :to="`/article/${article.id}`" @click.stop>
+                      <h4 class="text-sm font-bold text-slate-900 dark:text-zinc-100 group-hover:text-blue-500 dark:group-hover:text-cyan-400 transition-colors cursor-pointer line-clamp-2 sm:truncate pr-2 font-sans leading-snug">
+                        {{ article.title }}
+                      </h4>
+                    </NuxtLink>
+                    <p class="text-[11px] text-slate-400 dark:text-zinc-500 font-sans mt-1 line-clamp-1">
+                      {{ article.summary }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center space-x-3 flex-shrink-0 justify-end">
+                  <span
+                      class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-cyan-400 border border-blue-100/50 dark:border-blue-900/30 font-sans">
+                    {{ article.categoryName || '未分类' }}
+                  </span>
+                  <span class="text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums flex items-center">
+                    👁️ {{ article.views || 0 }}
+                  </span>
+                  <span
+                      class="hidden sm:inline-flex w-6 h-6 items-center justify-center rounded-lg bg-slate-50 dark:bg-zinc-950 text-slate-300 dark:text-zinc-600 group-hover:text-blue-500 dark:group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-all duration-200"
+                  >
+                    →
+                  </span>
                 </div>
               </div>
-
-              <div class="flex items-center space-x-3 flex-shrink-0 justify-end">
-                <span
-                    class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-cyan-400 border border-blue-100/50 dark:border-blue-900/30 font-sans">
-                  {{ article.categoryName || '未分类' }}
-                </span>
-                <span class="text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums flex items-center">
-                  👁️ {{ article.views || 0 }}
-                </span>
-              </div>
-            </div>
+            </section>
           </div>
         </div>
+      </div>
+
+      <div class="pt-10 flex justify-center" v-if="timelineGroups.length > 0">
+        <button
+            v-if="hasMoreArticles"
+            @click="loadNextArchivePage"
+            :disabled="loadingMore"
+            class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-black text-slate-600 dark:text-zinc-300 hover:border-blue-500/40 dark:hover:border-cyan-400/40 hover:text-blue-500 dark:hover:text-cyan-400 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+        >
+          {{ loadingMore ? '同步中...' : '继续加载归档' }}
+        </button>
+        <span v-else class="text-[10px] font-mono text-slate-400 dark:text-zinc-500 opacity-70">
+          [ 归档数据已同步完毕 ]
+        </span>
       </div>
     </main>
 
@@ -141,56 +213,123 @@ watch(isDark, (newVal) => {
 })
 
 const loading = ref(false)
+const loadingMore = ref(false)
 const rawArticles = ref([])
 const totalCount = ref(0)
 const selectedYear = ref('all')
+const archivePage = ref(1)
+const archivePageSize = 30
+const hasMoreArticles = ref(true)
+const isArchiveFallback = ref(false)
 
 const sysConfig = useSysConfigState()
 const isLoggedIn = computed(() => useIsLoginState().value)
 
-const fetchAllArchiveData = async () => {
+const fetchArchivePage = async (current = 1) => {
+  const res = await $apiFetch('/api/v1/public/article/page', {
+    method: 'GET',
+    query: {current, size: archivePageSize, status: 1}
+  })
+
+  if (res && res.code === 200 && res.data) {
+    const records = res.data.records || []
+    return {
+      records,
+      total: res.data.total || 0,
+      hasMore: records.length >= archivePageSize,
+      source: 'api'
+    }
+  }
+
+  return {
+    records: [],
+    total: 0,
+    hasMore: false,
+    source: 'empty'
+  }
+}
+
+const mockArchiveData = () => ({
+  records: [
+    {
+      id: 101,
+      title: 'Spring Boot 3.4.1 实战：深度构建 AOP 全局操作日志',
+      summary: '深度构建全局操作日志拦截落库配置...',
+      categoryName: '后端架构',
+      createTime: '2026-06-18',
+      views: 3120
+    },
+    {
+      id: 102,
+      title: 'Nuxt 3 服务端渲染 (SSR) 与静态生成抉择模型',
+      summary: '前台内容呈现、加载速率及 SEO 搜索引擎收录的双重挑战...',
+      categoryName: '前端开发',
+      createTime: '2026-04-12',
+      views: 1850
+    },
+    {
+      id: 103,
+      title: 'Redis 7.0 内存击穿高频缓存击穿的流式架构防线设计',
+      summary: '高并发场景下的多级缓存加固实战...',
+      categoryName: '后端架构',
+      createTime: '2025-11-05',
+      views: 4290
+    }
+  ],
+  total: 3,
+  hasMore: false,
+  source: 'mock'
+})
+
+const mergeArchiveRecords = (records) => {
+  const existingIds = new Set(rawArticles.value.map(item => item.id))
+  rawArticles.value.push(...records.filter(item => !existingIds.has(item.id)))
+}
+
+const hydrateArchiveData = (data) => {
+  rawArticles.value = data.records || []
+  totalCount.value = data.total || rawArticles.value.length
+  hasMoreArticles.value = data.hasMore && rawArticles.value.length < totalCount.value
+  archivePage.value = hasMoreArticles.value ? 2 : 1
+  isArchiveFallback.value = data.source === 'mock'
+}
+
+const refreshFirstArchivePage = async () => {
   loading.value = true
   try {
-    const res = await $apiFetch('/api/v1/public/article/page', {
-      method: 'GET',
-      query: {current: 1, size: 200, status: 1}
-    })
-    if (res && res.code === 200 && res.data) {
-      rawArticles.value = res.data.records || []
-      totalCount.value = res.data.total || 0
-    }
-  } catch (e) {
-    rawArticles.value = [
-      {
-        id: 101,
-        title: 'Spring Boot 3.4.1 实战：深度构建 AOP 全局操作日志',
-        summary: '深度构建全局操作日志拦截落库配置...',
-        categoryName: '后端架构',
-        createTime: '2026-06-18',
-        views: 3120
-      },
-      {
-        id: 102,
-        title: 'Nuxt 3 服务端渲染 (SSR) 与静态生成抉择模型',
-        summary: '前台内容呈现、加载速率及 SEO 搜索引擎收录的双重挑战...',
-        categoryName: '前端开发',
-        createTime: '2026-04-12',
-        views: 1850
-      },
-      {
-        id: 103,
-        title: 'Redis 7.0 内存击穿高频缓存击穿的流式架构防线设计',
-        summary: '高并发场景下的多级缓存加固实战...',
-        categoryName: '后端架构',
-        createTime: '2025-11-05',
-        views: 4290
-      }
-    ]
-    totalCount.value = rawArticles.value.length
+    const data = await fetchArchivePage(1)
+    hydrateArchiveData(data)
   } finally {
     loading.value = false
   }
 }
+
+const loadNextArchivePage = async () => {
+  if (loadingMore.value || !hasMoreArticles.value) return
+  loadingMore.value = true
+  try {
+    const data = await fetchArchivePage(archivePage.value)
+    mergeArchiveRecords(data.records)
+    totalCount.value = data.total || totalCount.value
+    hasMoreArticles.value = data.hasMore && rawArticles.value.length < totalCount.value
+    if (hasMoreArticles.value) archivePage.value += 1
+  } catch (e) {
+    hasMoreArticles.value = false
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+const {data: initialArchiveData, pending: pendingInitialArchive} = await useAsyncData('archive-initial-data', async () => {
+  try {
+    return await fetchArchivePage(1)
+  } catch (e) {
+    return mockArchiveData()
+  }
+})
+
+hydrateArchiveData(initialArchiveData.value || mockArchiveData())
+loading.value = pendingInitialArchive.value
 
 const handleLogout = () => {
   localStorage.removeItem('blog_token')
@@ -201,11 +340,16 @@ const handleLogout = () => {
 }
 
 const availableYears = computed(() => {
-  const yearsSet = new Set()
+  const yearsMap = {}
   rawArticles.value.forEach(item => {
-    if (item.createTime) yearsSet.add(item.createTime.substring(0, 4))
+    const year = getArchiveDatePart(item.createTime, 'year')
+    if (!yearsMap[year]) yearsMap[year] = 0
+    yearsMap[year] += 1
   })
-  return Array.from(yearsSet).sort((a, b) => b - a)
+  return Object.keys(yearsMap).sort((a, b) => b - a).map(year => ({
+    year,
+    count: yearsMap[year]
+  }))
 })
 
 const timelineGroups = computed(() => {
@@ -215,14 +359,41 @@ const timelineGroups = computed(() => {
   })
   const groupsMap = {}
   filtered.forEach(item => {
-    const year = item.createTime ? item.createTime.substring(0, 4) : 'UNKNOWN'
-    if (!groupsMap[year]) groupsMap[year] = []
-    groupsMap[year].push(item)
+    const year = getArchiveDatePart(item.createTime, 'year')
+    const month = getArchiveDatePart(item.createTime, 'month')
+    if (!groupsMap[year]) groupsMap[year] = {}
+    if (!groupsMap[year][month]) groupsMap[year][month] = []
+    groupsMap[year][month].push(item)
   })
   return Object.keys(groupsMap).sort((a, b) => b - a).map(year => ({
     year: year,
-    list: groupsMap[year].sort((a, b) => new Date(b.createTime) - new Date(a.createTime))
+    months: Object.keys(groupsMap[year]).sort((a, b) => b - a).map(month => ({
+      month,
+      list: groupsMap[year][month].sort((a, b) => getArchiveTimestamp(b.createTime) - getArchiveTimestamp(a.createTime))
+    }))
   }))
+})
+
+const loadedCount = computed(() => rawArticles.value.length)
+
+const sortedArchiveDates = computed(() => {
+  return rawArticles.value
+      .map(item => item.createTime)
+      .filter(Boolean)
+      .sort((a, b) => getArchiveTimestamp(b) - getArchiveTimestamp(a))
+})
+
+const archiveYearRange = computed(() => {
+  const years = availableYears.value.map(item => item.year).filter(year => year !== 'UNKNOWN')
+  if (years.length === 0) return '--'
+  const latestYear = years[0]
+  const earliestYear = years[years.length - 1]
+  return latestYear === earliestYear ? latestYear : `${earliestYear}-${latestYear}`
+})
+
+const latestArchiveDate = computed(() => {
+  const latestDate = sortedArchiveDates.value[0]
+  return latestDate && latestDate.length >= 10 ? latestDate.substring(5, 10).replace('-', '/') : '--/--'
 })
 
 const getAbsoluteUrl = (path) => {
@@ -233,6 +404,21 @@ const getAbsoluteUrl = (path) => {
 const formatDateMD = (dateStr) => {
   if (!dateStr || dateStr.length < 10) return '--/--'
   return dateStr.substring(5, 10).replace('-', '/')
+}
+
+const getArchiveDatePart = (dateStr, part) => {
+  if (!dateStr || dateStr.length < 7) return part === 'year' ? 'UNKNOWN' : '--'
+  return part === 'year' ? dateStr.substring(0, 4) : dateStr.substring(5, 7)
+}
+
+const getArchiveTimestamp = (dateStr) => {
+  const timestamp = new Date(dateStr || 0).getTime()
+  return Number.isNaN(timestamp) ? 0 : timestamp
+}
+
+const navigateToArticle = (id) => {
+  if (!id) return
+  navigateTo(`/article/${id}`)
 }
 
 const checkLocalAuth = () => {
@@ -254,8 +440,10 @@ const checkLocalAuth = () => {
 
 onMounted(() => {
   checkLocalAuth()
-  fetchAllArchiveData()
   syncAuthWithStorage()
+  if (isArchiveFallback.value || rawArticles.value.length === 0) {
+    refreshFirstArchivePage()
+  }
 })
 </script>
 

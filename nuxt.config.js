@@ -1,4 +1,14 @@
 export default defineNuxtConfig({
+    runtimeConfig: {
+        public: {
+            apiBase: process.env.NUXT_PUBLIC_API_BASE,
+            wssUrl: process.env.WSS_URL,
+            githubId: process.env.GITHUB_ID,
+            githubRedirectUri: process.env.GITHUB_REDIRECT_URI,
+            qqId: process.env.QQ_ID,
+            qqRedirectUri: process.env.QQ_REDIRECT_URI,
+        }
+    },
     modules: [
         '@nuxtjs/tailwindcss',
         // '@nuxtjs/color-mode' // 确保添加此行
@@ -25,7 +35,7 @@ export default defineNuxtConfig({
                 // 🎯 2. 全局核心相关词线槽（Keywords）：字与字之间用半角逗号“,”隔开
                 {
                     name: 'keywords',
-                    content: 'Fiee,技术博客,Spring Boot 3,Nuxt 4,全栈开发,RabbitMQ,Sa-Token,极客架构'
+                    content: 'Fiee,Fiee\'s Blog,技术博客,Spring Boot 3,Nuxt 4,全栈开发,RabbitMQ,Sa-Token,极客架构'
                 },
 
                 // 🎯 3. 全局核心描述线槽（Description）：高度总结站点信息，建议控制在 80~120 字以内

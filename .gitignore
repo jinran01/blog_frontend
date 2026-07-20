@@ -17,8 +17,6 @@ logs
 .DS_Store
 .fleet
 .idea
-
+*.zip
 # Local env files
 .env
-.env.*
-!.env.example

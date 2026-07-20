@@ -14,6 +14,7 @@
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { $apiFetch } from "~/composables/useApi.js"
+import { consumeAuthRedirect, emitLoginSuccessRefresh, useIsLoginState } from "~/composables/userAuth.js"
 
 const route = useRoute()
 
@@ -21,7 +22,7 @@ onMounted(async () => {
   // 1. 从当前 URL 的 Query 参数中洗出临时授权码 code
   const code = route.query.code
   if (!code) {
-    navigateTo('/')
+    navigateTo(consumeAuthRedirect('/'))
     return
   }
 
@@ -37,16 +38,17 @@ onMounted(async () => {
       // console.log(res.token)
       localStorage.setItem('blog_token', res.data.token)
       localStorage.setItem('blog_userInfo', JSON.stringify(res.data))
+      useIsLoginState().value = true
+      emitLoginSuccessRefresh()
 
-      // 4. 顺畅反航回首页大厅，前台控制舱瞬间复水激活！
-      navigateTo('/')
+      // 4. 顺畅反航回登录前页面，前台控制舱瞬间复水激活！
+      navigateTo(consumeAuthRedirect('/'))
     } else {
-      alert('第三方授权登录失败：' + res.message)
-      navigateTo('/')
+      navigateTo(consumeAuthRedirect('/'))
     }
   } catch (err) {
     console.error(err)
-    navigateTo('/')
+    navigateTo(consumeAuthRedirect('/'))
   }
 })
 </script>

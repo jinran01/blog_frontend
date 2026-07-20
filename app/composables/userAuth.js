@@ -6,6 +6,30 @@ export const useAuthModalState = () => useState('global_auth_modal_visible_state
 // 🚀 2. 独占的全局响应式视图锁（true为登录，false为注册）
 export const useAuthViewState = () => useState('global_auth_view_mode_state', () => true)
 export const useIsLoginState = () => useState('global_is_login_state', () => false)
+const AUTH_REDIRECT_STORAGE_KEY = 'blog_auth_redirect'
+
+const isSafeAuthRedirect = (path) => {
+    return typeof path === 'string'
+        && path.startsWith('/')
+        && !path.startsWith('//')
+        && !path.startsWith('/auth/callback')
+        && !path.startsWith('/auth/qq-callback')
+}
+
+export const saveAuthRedirect = (path) => {
+    if (!process.client) return
+    const target = path || `${window.location.pathname}${window.location.search}${window.location.hash}`
+    if (isSafeAuthRedirect(target)) {
+        localStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, target)
+    }
+}
+
+export const consumeAuthRedirect = (fallback = '/') => {
+    if (!process.client) return fallback
+    const target = localStorage.getItem(AUTH_REDIRECT_STORAGE_KEY)
+    localStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY)
+    return isSafeAuthRedirect(target) ? target : fallback
+}
 
 // 🌟 核心新增：客户端主动复水探测中枢
 // 这个方法负责安全地去浏览器缓存里扒出令牌，并瞬间逆转上面状态机的状态！

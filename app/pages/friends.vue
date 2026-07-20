@@ -55,6 +55,7 @@
             :key="friend.id"
             :href="friend.linkUrl"
             target="_blank"
+            rel="noopener noreferrer"
             class="group relative bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 hover:border-purple-500/30 dark:hover:border-purple-400/30 rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 flex items-start space-x-4 overflow-hidden"
         >
           <div class="absolute -top-1 -left-1 w-2 h-2 bg-purple-600/10 group-hover:bg-purple-600 transition-colors"></div>
@@ -64,7 +65,9 @@
                 :src="getAbsoluteUrl(friend.linkAvatar)"
                 :alt="friend.linkName"
                 class="w-full h-full object-cover"
-                @error="(e) => e.target.src = 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'"
+                loading="lazy"
+                decoding="async"
+                @error="handleAvatarError"
             />
           </div>
 
@@ -101,33 +104,33 @@
                 <!-- 🎯 每一行升级为弹性横梁，加入 hover 变色提示 -->
                 <li class="flex items-center justify-between group py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900/40 transition-colors">
                   <span>- 名称：Fiee's Blog</span>
-                  <button @click="copyText('Fiee\'s Blog')" class="opacity-0 group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
+                  <button @click="copyText('Fiee\'s Blog')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
                   [ 复制 ]
                   </button>
                 </li>
 
                 <li class="flex items-center justify-between group py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900/40 transition-colors">
                   <span>- 网址：https://www.aifiee.cn</span>
-                  <button @click="copyText('https://www.aifiee.cn')" class="opacity-0 group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
+                  <button @click="copyText('https://www.aifiee.cn')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
                     [ 复制 ]
                   </button>
                 </li>
 
                 <li class="flex items-center justify-between group py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900/40 transition-colors">
                   <span class="truncate pr-2">- 头像：https://aifiee-blog.oss-cn-beijing.aliyuncs.com/blog/images/1782719333889_1414.jpg</span>
-                  <button @click="copyText('https://aifiee-blog.oss-cn-beijing.aliyuncs.com/blog/images/1782719333889_1414.jpg')" class="opacity-0 group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap flex-shrink-0">
+                  <button @click="copyText('https://aifiee-blog.oss-cn-beijing.aliyuncs.com/blog/images/1782719333889_1414.jpg')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap flex-shrink-0">
                     [ 复制 ]
                   </button>
                 </li>
                 <li class="flex items-center justify-between group py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900/40 transition-colors">
                   <span>- 订阅：https://www.aifiee.cn/feed</span>
-                  <button @click="copyText('https://www.aifiee.cn/feed')" class="opacity-0 group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
+                  <button @click="copyText('https://www.aifiee.cn/feed')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
                     [ 复制 ]
                   </button>
                 </li>
                 <li class="flex items-center justify-between group py-0.5 px-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-900/40 transition-colors">
                   <span>- 简介："长风破浪会有时，直挂云帆济沧海"</span>
-                  <button @click="copyText('长风破浪会有时，直挂云帆济沧海')" class="opacity-0 group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
+                  <button @click="copyText('长风破浪会有时，直挂云帆济沧海')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-purple-500 hover:text-purple-600 font-bold transition-all ml-2 cursor-pointer whitespace-nowrap">
                   [ 复制 ]
                   </button>
                 </li>
@@ -211,12 +214,10 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from '#app'
 import { $apiFetch } from "~/composables/useApi.js"
-import { openGlobalAuth, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
+import { openGlobalAuth, openUserProfileModal, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
 import { showToast } from "~/composables/useTost.js"
 
-const router = useRouter()
 // 🎯 调整四：无用状态直接蒸发，isMobileMenuExpanded 已经交由子组件内部管理
 const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸' })))
 const isDark = ref(false)
@@ -234,32 +235,34 @@ watch(isDark, (newVal) => {
   }
 })
 
-const loading = ref(false)
-const friendsList = ref([])
 const sysConfig = useSysConfigState()
 const isLoggedIn = computed(() => useIsLoginState().value)
 
 const submitLoading = ref(false)
 const friendForm = ref({ linkName: '', linkUrl: '', linkAvatar: '', email: '', linkIntro: '' })
 
+const mockFriendsList = [
+  { id: 1, linkName: "Ctrl_Explorer", linkUrl: "https://github.com", linkIntro: "🛸 全栈大前端探索者，专注于极客动效与三维渲染。", linkAvatar: "" },
+  { id: 2, linkName: "Spring_Armor", linkUrl: "https://github.com", linkIntro: "🛡️ 深入 JVM 底层与高并发内核， Sa-Token 骨灰级玩家。", linkAvatar: "" }
+]
+
 const fetchFriendsData = async () => {
-  loading.value = true
   try {
     const res = await $apiFetch('/api/v1/public/links/list')
     if (res && res.code === 200) {
-      friendsList.value = res.data || []
+      return res.data || []
     }
   } catch (e) {
     console.warn("🚨 友链网关同步受限，启用本地沙箱缓存:")
-    // 🎯 调整六：顺手把本地 Mock 数据中的字段对齐，防止网络崩了时加载出来的假数据无法渲染名字
-    friendsList.value = [
-      { id: 1, linkName: "Ctrl_Explorer", linkUrl: "https://github.com", linkIntro: "🛸 全栈大前端探索者，专注于极客动效与三维渲染。", linkAvatar: "" },
-      { id: 2, linkName: "Spring_Armor", linkUrl: "https://github.com", linkIntro: "🛡️ 深入 JVM 底层与高并发内核， Sa-Token 骨灰级玩家。", linkAvatar: "" }
-    ]
-  } finally {
-    loading.value = false
   }
+  return mockFriendsList
 }
+
+const { data: initialFriendsData, pending: loading } = await useAsyncData('friends-list-data', fetchFriendsData, {
+  server: false,
+  default: () => []
+})
+const friendsList = computed(() => initialFriendsData.value || [])
 
 const submitFriendApply = async () => {
   if (!friendForm.value.linkName.trim() || !friendForm.value.linkUrl.trim() || !friendForm.value.linkAvatar.trim() || !friendForm.value.email.trim()) {
@@ -306,6 +309,11 @@ const getAbsoluteUrl = (path) => {
   return `${sysConfig.value.ossHost}/${path}`
 }
 
+const handleAvatarError = (event) => {
+  event.target.onerror = null
+  event.target.src = '/logo.png'
+}
+
 const checkLocalAuth = () => {
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('blog_token')
@@ -345,7 +353,6 @@ const scrollToApplySection = () => {
   }
 }
 onMounted(() => {
-  fetchFriendsData()
   checkLocalAuth()
   syncAuthWithStorage()
 })

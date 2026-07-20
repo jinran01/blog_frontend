@@ -25,6 +25,9 @@
             :src="homeBackgroundImage?homeBackgroundImage:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920'"
             class="w-full h-full object-cover brightness-[0.35] dark:brightness-[0.18] transition-all duration-700 scale-105"
             alt="Tech Nebula"
+            fetchpriority="high"
+            loading="eager"
+            decoding="async"
         />
         <div
             class="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/40 to-slate-50 dark:to-zinc-950 transition-colors duration-500"></div>
@@ -83,12 +86,10 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         <section class="lg:col-span-8 space-y-8">
-          <div class="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 pb-4">
             <h3 class="text-lg font-bold flex items-center text-slate-900 dark:text-zinc-100 transition-colors duration-300">
               <span class="w-1.5 h-5 bg-blue-500 rounded-sm mr-2 flex-shrink-0"></span>
-              <span>
-                {{ activeCategory === 'all' ? '最新文章' : `分类：${activeCategory}` }}
-              </span>
+              <span>{{ categoryArticleTitle }}</span>
             </h3>
             <span class="text-xs text-slate-400 dark:text-zinc-500">共 {{ totalArticles }} 篇</span>
           </div>
@@ -112,9 +113,12 @@
                   class="w-full md:w-48 h-36 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100 dark:bg-zinc-800 relative">
                 <NuxtLink :to="`/article/${item.id}`" class="block w-full h-full">
                   <img
+                      v-if="getAbsoluteUrl(item.coverUrl)"
                       :src="getAbsoluteUrl(item.coverUrl)?getAbsoluteUrl(item.coverUrl):''"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       :alt="item.title"
+                      loading="lazy"
+                      decoding="async"
                   />
                 </NuxtLink>
               </div>
@@ -122,6 +126,11 @@
               <div class="flex flex-col justify-between flex-1">
                 <div>
                   <div class="flex items-center space-x-3 mb-2.5">
+                    <span
+                        v-if="isTopArticle(item)"
+                        class="text-xs font-black px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-400 text-white shadow-sm shadow-rose-500/10">
+                      置顶
+                    </span>
                     <span
                         class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
                       {{ item.categoryName || '未分类' }}
@@ -138,6 +147,23 @@
                   <p class="text-sm text-slate-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
                     {{ item.summary }}
                   </p>
+
+                  <div v-if="getArticleTags(item).length"
+                       class="flex flex-wrap items-center gap-1.5 mt-3">
+                    <button
+                        v-for="tag in getArticleTags(item).slice(0, 4)"
+                        :key="tag"
+                        @click.stop="handleTagSelect(tag)"
+                        class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800/80 text-[10px] font-bold text-slate-500 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-700/60 hover:text-blue-500 hover:border-blue-300 dark:hover:text-cyan-400 dark:hover:border-cyan-700 transition-colors cursor-pointer"
+                        :class="activeTag === tag ? 'text-blue-500 dark:text-cyan-400 border-blue-300 dark:border-cyan-700 bg-blue-50 dark:bg-cyan-950/20' : ''">
+                      #{{ tag }}
+                    </button>
+                    <span
+                        v-if="getArticleTags(item).length > 4"
+                        class="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-zinc-950/60 text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                      +{{ getArticleTags(item).length - 4 }}
+                    </span>
+                  </div>
                 </div>
 
                 <div
@@ -186,7 +212,9 @@
               <div class="relative mb-4 group cursor-pointer">
                 <img src="https://aifiee-blog.oss-cn-beijing.aliyuncs.com/blog/default/defaultAvatar.jpg"
                      class="w-[90px] h-[90px] rounded-full border-2 border-purple-500/20 dark:border-zinc-700/50 shadow-md group-hover:scale-105 group-hover:border-purple-500/50 transition-all duration-300"
-                     alt="Avatar"/>
+                     alt="Avatar"
+                     loading="lazy"
+                     decoding="async"/>
                 <span
                     class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900 animate-pulse"></span>
               </div>
@@ -207,6 +235,8 @@
                       src="/github_login.png"
                       alt="GitHub"
                       class="w-5 h-5 object-contain flex-shrink-0 dark:invert transition-all duration-300"
+                      loading="lazy"
+                      decoding="async"
                   />
                   <span class="font-bold">Github</span>
                 </button>
@@ -216,6 +246,8 @@
                       src="/wechat.png"
                       alt="GitHub"
                       class="w-5 h-5 object-contain flex-shrink-0 dark:invert transition-all duration-300"
+                      loading="lazy"
+                      decoding="async"
                   />
                   <span class="font-bold">WeChat</span>
                 </button>
@@ -225,6 +257,8 @@
                       src="/qq_login.png"
                       alt="QQ"
                       class="w-5 h-5 object-contain flex-shrink-0 filter brightness-110"
+                      loading="lazy"
+                      decoding="async"
                   />
                   <span class="font-bold">QQ</span>
                 </button>
@@ -233,7 +267,7 @@
           </div>
 
           <div
-              class="border border-slate-100 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm">
+              class="hidden lg:block border border-slate-100 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm">
             <h4 class="text-sm font-black text-slate-400 tracking-wider uppercase mb-4 flex items-center"><span
                 class="w-1 h-3.5 bg-blue-500 rounded-sm mr-2"></span>文章分类</h4>
             <div class="space-y-1">
@@ -256,6 +290,38 @@
                   }}</span>
               </button>
             </div>
+          </div>
+
+          <div
+              class="hidden lg:block border border-slate-100 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-sm font-black text-slate-400 tracking-wider uppercase flex items-center">
+                <span class="w-1 h-3.5 bg-cyan-500 rounded-sm mr-2"></span>文章标签
+              </h4>
+              <button
+                  v-if="activeTag"
+                  @click="clearTagFilter"
+                  class="text-[10px] font-bold text-slate-400 dark:text-zinc-500 hover:text-rose-500 transition-colors cursor-pointer">
+                清除
+              </button>
+            </div>
+
+            <div v-if="availableTags.length" class="flex flex-wrap gap-2">
+              <button
+                  v-for="tag in availableTags"
+                  :key="tag.name"
+                  @click="handleTagSelect(tag.name)"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer"
+                  :class="activeTag === tag.name ? 'bg-blue-50 dark:bg-cyan-950/20 border-blue-300 dark:border-cyan-700 text-blue-500 dark:text-cyan-400 shadow-sm' : 'bg-slate-50 dark:bg-zinc-950/40 border-slate-100 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-blue-500 hover:border-blue-200 dark:hover:text-cyan-400 dark:hover:border-cyan-800'">
+                <span>#{{ tag.name }}</span>
+                <span v-if="tag.count !== undefined"
+                      class="text-[10px] px-1.5 py-0.5 rounded-md font-mono"
+                      :class="activeTag === tag.name ? 'bg-blue-100 dark:bg-cyan-900/40 text-blue-600 dark:text-cyan-300' : 'bg-white dark:bg-zinc-900 text-slate-400 dark:text-zinc-500'">
+                  {{ tag.count }}
+                </span>
+              </button>
+            </div>
+            <p v-else class="text-xs text-slate-400 dark:text-zinc-500 py-2">暂无标签</p>
           </div>
 
           <div
@@ -292,6 +358,90 @@
 
       </div>
     </main>
+
+    <button
+        @click="isMobileFilterOpen = !isMobileFilterOpen"
+        class="lg:hidden fixed right-3 top-[58%] -translate-y-1/2 z-[91] w-10 h-10 rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-slate-200 dark:border-zinc-800 shadow-lg backdrop-blur-md flex items-center justify-center text-blue-500 dark:text-cyan-400 active:scale-95 transition-all"
+        aria-label="打开文章筛选">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h18M6 12h12M10 19h4"/>
+      </svg>
+      <span v-if="activeTag || activeCategory !== 'all'"
+            class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white dark:border-zinc-900"></span>
+    </button>
+
+    <transition name="drawer-fade">
+      <div v-if="isMobileFilterOpen" class="fixed inset-0 z-[90] lg:hidden select-none">
+        <div class="absolute inset-0 bg-transparent" @click="isMobileFilterOpen = false"></div>
+
+        <div class="absolute right-14 top-[58%] -translate-y-1/2 w-[min(18rem,calc(100vw-5rem))] max-h-[65vh] bg-white/95 dark:bg-zinc-900/95 border border-slate-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl backdrop-blur-md p-4 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+            <h3 class="text-xs font-black text-slate-900 dark:text-zinc-100 tracking-wider">文章筛选</h3>
+            <button
+                @click="isMobileFilterOpen = false"
+                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 flex items-center justify-center active:scale-95 transition-all"
+                aria-label="关闭筛选">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto pt-4 space-y-5 custom-scrollbar">
+            <section>
+              <div class="flex items-center justify-between mb-2.5">
+                <h4 class="text-[11px] font-black text-slate-400 dark:text-zinc-500 tracking-wider uppercase flex items-center">
+                  <span class="w-1 h-3 bg-blue-500 rounded-sm mr-2"></span>文章分类
+                </h4>
+              </div>
+              <div class="space-y-1 max-h-44 overflow-y-auto custom-scrollbar pr-0.5">
+                <button @click="handleMobileCategorySelect('all')"
+                        class="w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all"
+                        :class="activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/10 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
+                  <span>全部文章</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">{{ totalAllCount }}</span>
+                </button>
+                <button v-for="cat in categories" :key="cat.id" @click="handleMobileCategorySelect(cat.categoryName)"
+                        class="w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all"
+                        :class="activeCategory === cat.categoryName ? 'bg-blue-50 dark:bg-blue-900/10 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
+                  <span>{{ cat.categoryName }}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">{{ cat.count || 0 }}</span>
+                </button>
+              </div>
+            </section>
+
+            <section>
+              <div class="flex items-center justify-between mb-2.5">
+                <h4 class="text-[11px] font-black text-slate-400 dark:text-zinc-500 tracking-wider uppercase flex items-center">
+                  <span class="w-1 h-3 bg-cyan-500 rounded-sm mr-2"></span>文章标签
+                </h4>
+                <button
+                    v-if="activeTag"
+                    @click="handleMobileClearTagFilter"
+                    class="text-[10px] font-bold text-slate-400 dark:text-zinc-500">
+                  清除
+                </button>
+              </div>
+
+              <div v-if="availableTags.length" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-0.5">
+                <button
+                    v-for="tag in availableTags"
+                    :key="tag.name"
+                    @click="handleMobileTagSelect(tag.name)"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-all"
+                    :class="activeTag === tag.name ? 'bg-blue-50 dark:bg-cyan-950/20 border-blue-300 dark:border-cyan-700 text-blue-500 dark:text-cyan-400' : 'bg-slate-50 dark:bg-zinc-950/40 border-slate-100 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'">
+                  <span>#{{ tag.name }}</span>
+                  <span v-if="tag.count !== undefined" class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">
+                    {{ tag.count }}
+                  </span>
+                </button>
+              </div>
+              <p v-else class="text-xs text-slate-400 dark:text-zinc-500 py-2">暂无标签</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </transition>
 
     <div class="fixed bottom-4 left-4 z-40 flex items-end select-none font-mono">
       <div
@@ -568,6 +718,8 @@ const typedText = ref('')
 const userInfo = ref(useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'})))
 const isDark = ref(false)
 const activeCategory = ref('all')
+const activeTag = ref('')
+const isMobileFilterOpen = ref(false)
 const isScrolled = ref(false)
 const pageNum = ref(1)
 const pageSize = ref(6)
@@ -678,11 +830,11 @@ const toggleChatPanel = async () => {
     })
   }
 }
-
+const config = useRuntimeConfig()
 const connectWebSocket = () => {
   //上线修改这里
   // const wsUrl = "ws://localhost:8080/api/v1/chat"
-  const wsUrl = "wss://www.aifiee.cn/api/v1/chat"
+  const wsUrl = config.public.wssUrl
   wsInstance = new WebSocket(wsUrl)
   wsInstance.onmessage = (event) => {
     try {
@@ -991,9 +1143,11 @@ const handleLogout = () => {
 const mockArticles = [
   {
     id: 1,
+    istop: 1,
     title: 'Spring Boot 3.4.1 实战：深度构建 AOP 全局操作日志拦截落库',
     summary: '本文将带您由浅入深地解析 Spring 3.4.1 环境下如何通过 AOP、AspectJ、自定义注解结合异步线程池...',
     categoryName: '后端架构',
+    tags: ['Spring Boot', 'AOP', '日志'],
     coverUrl: '',
     createTime: '2026-06-18',
     views: 3120
@@ -1003,6 +1157,7 @@ const mockArticles = [
     title: 'Nuxt 3 服务端渲染 (SSR) 与静态生成 (SSG) 在前台博客建设中的抉择',
     summary: '在前台内容呈现、加载速率及 SEO 搜索引擎收录的双重挑战下，如何选择最适合博客门户的渲染模式？...',
     categoryName: '前端开发',
+    tags: ['Nuxt', 'SSR', 'SEO'],
     coverUrl: '',
     createTime: '2026-06-15',
     views: 1850
@@ -1012,6 +1167,77 @@ const mockArticles = [
 const categoriesList = ref([])
 const articleRecords = ref([])
 const totalArticlesCount = ref(0)
+const discoveredTags = ref([])
+const tagsList = ref([])
+
+const normalizeArticleRecords = (records) => {
+  if (Array.isArray(records)) return records
+  if (records && typeof records === 'object') return Object.values(records)
+  return []
+}
+
+const normalizeTagRecords = (records) => {
+  const rawRecords = records?.records || records?.list || records
+  const tagRecords = normalizeArticleRecords(rawRecords)
+  return tagRecords.map((tag) => {
+    if (typeof tag === 'string') return {name: tag}
+    return {
+      name: normalizeTagItem(tag),
+      count: tag?.count ?? tag?.articleCount ?? tag?.total
+    }
+  }).filter(tag => tag.name)
+}
+
+const normalizeTagItem = (tag) => {
+  if (typeof tag === 'string') return tag.trim()
+  return (tag?.tagName || tag?.name || tag?.label || tag?.title || '').trim()
+}
+
+const getArticleTags = (article) => {
+  const rawTags = article?.tags || article?.tagNames || article?.articleTags || article?.tagList || []
+  const tagList = Array.isArray(rawTags) ? rawTags : String(rawTags).split(/[,，\s]+/)
+  return [...new Set(tagList.map(normalizeTagItem).filter(Boolean))]
+}
+
+const mergeDiscoveredTags = (records) => {
+  const nextTags = records.flatMap(item => getArticleTags(item))
+  discoveredTags.value = [...new Set([...discoveredTags.value, ...nextTags])]
+}
+
+const fetchInitialHomeData = async () => {
+  const [categoryResult, articleResult, tagResult] = await Promise.allSettled([
+    $apiFetch('/api/v1/public/category/list'),
+    $apiFetch('/api/v1/public/article/page', {
+      method: 'GET',
+      query: {current: 1, size: pageSize.value, status: 1}
+    }),
+    $apiFetch('/api/v1/public/tag/list')
+  ])
+
+  const categoryRes = categoryResult.status === 'fulfilled' ? categoryResult.value : null
+  const articleRes = articleResult.status === 'fulfilled' ? articleResult.value : null
+  const tagRes = tagResult.status === 'fulfilled' ? tagResult.value : null
+  const records = articleRes?.code === 200 ? normalizeArticleRecords(articleRes.data?.records) : []
+
+  return {
+    categories: categoryRes?.code === 200 ? (categoryRes.data || []) : [],
+    articles: records,
+    tags: tagRes?.code === 200 ? normalizeTagRecords(tagRes.data) : [],
+    total: articleRes?.code === 200 ? (articleRes.data?.total || 0) : 0,
+    hasMore: articleRes?.code === 200 ? records.length >= pageSize.value : true
+  }
+}
+
+const {data: initialHomeData} = await useAsyncData('home-initial-data', fetchInitialHomeData)
+const initialHomeState = initialHomeData.value || {categories: [], articles: [], tags: [], total: 0, hasMore: true}
+
+categoriesList.value = initialHomeState.categories
+articleRecords.value = initialHomeState.articles
+tagsList.value = initialHomeState.tags
+totalArticlesCount.value = initialHomeState.total
+hasMoreArticles.value = initialHomeState.hasMore
+mergeDiscoveredTags(initialHomeState.articles)
+if (articleRecords.value.length > 0) pageNum.value = 2
 
 const loadCategories = async () => {
   try {
@@ -1029,12 +1255,19 @@ const loadNextArticlesPage = async () => {
     const activeCatId = activeCategory.value === 'all' ? undefined : categoriesList.value.find(c => c.categoryName === activeCategory.value)?.id
     const res = await $apiFetch('/api/v1/public/article/page', {
       method: 'GET',
-      query: {current: pageNum.value, size: pageSize.value, categoryId: activeCatId, status: 1}
+      query: {
+        current: pageNum.value,
+        size: pageSize.value,
+        categoryId: activeCatId,
+        tagName: activeTag.value || undefined,
+        status: 1
+      }
     })
     if (res && res.code === 200 && res.data) {
-      const records = res.data.records || []
+      const records = normalizeArticleRecords(res.data.records)
       if (records.length < pageSize.value) hasMoreArticles.value = false
       articleRecords.value.push(...records)
+      mergeDiscoveredTags(records)
       totalArticlesCount.value = res.data.total || 0
       pageNum.value++
     }
@@ -1055,16 +1288,35 @@ const categories = computed(() => {
   return categoriesList.value
 })
 
+const isTopArticle = (article) => article?.istop === 1 || article?.istop === '1' || article?.istop === true
+
+const sortTopArticlesFirst = (records) => {
+  return [...records].sort((a, b) => Number(isTopArticle(b)) - Number(isTopArticle(a)))
+}
+
 const articles = computed(() => {
   if (isOfflineMode.value) {
-    if (activeCategory.value === 'all') return mockArticles
-    return mockArticles.filter(item => item.categoryName === activeCategory.value)
+    const categoryMatchedArticles = activeCategory.value === 'all'
+        ? mockArticles
+        : mockArticles.filter(item => item.categoryName === activeCategory.value)
+    const tagMatchedArticles = activeTag.value
+        ? categoryMatchedArticles.filter(item => getArticleTags(item).includes(activeTag.value))
+        : categoryMatchedArticles
+    return sortTopArticlesFirst(tagMatchedArticles)
   }
-  return articleRecords.value
+  return sortTopArticlesFirst(articleRecords.value)
 })
 
 const totalAllCount = computed(() => categories.value.reduce((sum, item) => sum + (item.count || 0), 0))
 const totalArticles = computed(() => isOfflineMode.value ? articles.value.length : totalArticlesCount.value)
+const categoryArticleTitle = computed(() => activeCategory.value === 'all' ? '最新文章' : `分类：${activeCategory.value}`)
+const availableTags = computed(() => {
+  if (isOfflineMode.value) {
+    return [...new Set(mockArticles.flatMap(item => getArticleTags(item)))].map(name => ({name}))
+  }
+  if (tagsList.value.length > 0) return tagsList.value
+  return discoveredTags.value.map(name => ({name}))
+})
 
 const getAbsoluteUrl = (path) => {
   if (!path || path.startsWith('http')) return path
@@ -1073,18 +1325,71 @@ const getAbsoluteUrl = (path) => {
 
 const formatDate = (dateStr) => dateStr ? dateStr.substring(0, 10) : '-'
 
-const handleCategorySelect = async (categoryName) => {
-  activeCategory.value = categoryName
+const resetArticlePagination = () => {
   articleRecords.value = []
   pageNum.value = 1
   hasMoreArticles.value = true
   pendingArticles.value = false
-  if (typeof window !== 'undefined' && window.scrollY < window.innerHeight - 100) scrollToContent()
-  await loadNextArticlesPage()
+}
+
+const loadTags = async () => {
+  try {
+    const res = await $apiFetch('/api/v1/public/tag/list')
+    if (res && res.code === 200) tagsList.value = normalizeTagRecords(res.data)
+  } catch (e) {
+    if (tagsList.value.length === 0) {
+      tagsList.value = discoveredTags.value.map(name => ({name}))
+    }
+  }
+}
+
+const resetArticleObserver = () => {
   if (articleObserver && document.getElementById('article-scroll-sensor')) {
     articleObserver.disconnect()
     articleObserver.observe(document.getElementById('article-scroll-sensor'))
   }
+}
+
+const handleCategorySelect = async (categoryName) => {
+  activeCategory.value = categoryName
+  resetArticlePagination()
+  if (typeof window !== 'undefined' && window.scrollY < window.innerHeight - 100) scrollToContent()
+  await loadNextArticlesPage()
+  resetArticleObserver()
+}
+
+const handleTagSelect = async (tag) => {
+  if (!tag || activeTag.value === tag) return
+  activeTag.value = tag
+  resetArticlePagination()
+  if (typeof window !== 'undefined' && window.scrollY < window.innerHeight - 100) scrollToContent()
+  await loadNextArticlesPage()
+  resetArticleObserver()
+}
+
+const clearTagFilter = async () => {
+  if (!activeTag.value) return
+  activeTag.value = ''
+  resetArticlePagination()
+  await loadNextArticlesPage()
+  resetArticleObserver()
+}
+
+const handleMobileCategorySelect = async (categoryName) => {
+  await handleCategorySelect(categoryName)
+  isMobileFilterOpen.value = false
+}
+
+const handleMobileTagSelect = async (tag) => {
+  if (activeTag.value !== tag) {
+    await handleTagSelect(tag)
+  }
+  isMobileFilterOpen.value = false
+}
+
+const handleMobileClearTagFilter = async () => {
+  await clearTagFilter()
+  isMobileFilterOpen.value = false
 }
 
 const scrollToContent = () => {
@@ -1107,6 +1412,9 @@ const setupArticleScrollSensor = () => {
 
 const runTimeStr = ref('00天 00时 00分 00秒')
 let runTimer = null
+const handleWindowScroll = () => {
+  isScrolled.value = window.scrollY > 50
+}
 
 const calculateSystemRunTime = () => {
   const diff = Date.now() - createSiteTime.value
@@ -1152,13 +1460,6 @@ onMounted( () => {
   calculateSystemRunTime()
   syncAuthWithStorage()
   fetchHitokoto()
-  if (typeof window !== 'undefined') {
-    runTimer = setInterval(calculateSystemRunTime, 1000)
-    window.addEventListener('scroll', () => isScrolled.value = window.scrollY > 50)
-    isScrolled.value = window.scrollY > 50
-  }
-  loadCategories()
-  loadNextArticlesPage()
   checkSiteStatus()
 
   // 🎯 补全三：页面初始化挂载时，读取本地缓存或操作系统默认皮肤，防止刷新时白屏闪烁
@@ -1173,19 +1474,26 @@ onMounted( () => {
     }
 
     runTimer = setInterval(calculateSystemRunTime, 1000)
-    window.addEventListener('scroll', () => isScrolled.value = window.scrollY > 50)
-    isScrolled.value = window.scrollY > 50
+    window.addEventListener('scroll', handleWindowScroll, {passive: true})
+    handleWindowScroll()
   }
+  if (categoriesList.value.length === 0) loadCategories()
+  if (tagsList.value.length === 0) loadTags()
+  if (articleRecords.value.length === 0) loadNextArticlesPage()
   setupArticleScrollSensor()
   connectWebSocket()
   document.addEventListener('click', handleClickOutside)
 })
 
 onBeforeUnmount(() => {
-  if (runTimer) clearInterval(runTimer)
+  if (runTimer) {
+    clearInterval(runTimer)
+    runTimer = null
+  }
   if (articleObserver) articleObserver.disconnect()
   if (wsInstance) wsInstance.close()
   // 别忘了在组件卸载时移除全局监听，防止内存泄漏
+  window.removeEventListener('scroll', handleWindowScroll)
   document.removeEventListener('click', handleClickOutside)
 })
 </script>

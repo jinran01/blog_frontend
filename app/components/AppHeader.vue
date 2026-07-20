@@ -45,9 +45,9 @@
           >归档
           </NuxtLink>
           <NuxtLink
-              to="/message/borad"
+              to="/message/board"
               class="text-sm font-bold hover:text-blue-500 transition-colors"
-              :class="[$route.path === '/message/borad' ? 'text-blue-500' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
+              :class="[$route.path === '/message/board' ? 'text-blue-500' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
           >留言板
           </NuxtLink>
           <NuxtLink
@@ -170,7 +170,7 @@
                 <NuxtLink to="/public" @click="isMobileMenuExpanded = false" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/public' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
                   <span>归档</span>
                 </NuxtLink>
-                <NuxtLink to="/message/borad" @click="isMobileMenuExpanded = false" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/message/borad' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
+                <NuxtLink to="/message/board" @click="isMobileMenuExpanded = false" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/message/board' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
                   <span>留言板</span>
                 </NuxtLink>
                 <NuxtLink to="/friends" @click="isMobileMenuExpanded = false" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/friends' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">

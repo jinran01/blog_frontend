@@ -34,7 +34,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from '#app'
 import { $apiFetch } from "~/composables/useApi.js"
-import { useIsLoginState, emitLoginSuccessRefresh } from "~/composables/userAuth.js"
+import { consumeAuthRedirect, useIsLoginState, emitLoginSuccessRefresh } from "~/composables/userAuth.js"
 
 // 路由网关指针
 const route = useRoute()
@@ -56,8 +56,8 @@ onMounted(async () => {
     statusDesc.value = '未能从当前信道中解算出有效的 OAuth 换码凭证，授权请求已被网关拒绝。'
     authStatus.value = 'ERROR_NO_CODE'
 
-    // 3秒后安全降级回弹至首页
-    setTimeout(() => router.push('/'), 3000)
+    // 3秒后安全降级回弹至登录前页面
+    setTimeout(() => router.push(consumeAuthRedirect('/')), 3000)
     return
   }
 
@@ -78,7 +78,7 @@ onMounted(async () => {
     if (res && res.code === 200) {
       authStatus.value = 'AUTH_SUCCESS_SYNCING'
       statusTitle.value = 'Sync Matrix // 数据同步'
-      statusDesc.value = '授权成功！正在装填全栈本地资产，即将为您重定向至博客首页...'
+      statusDesc.value = '授权成功！正在装填全栈本地资产，即将为您重定向至登录前页面...'
 
       // 3. 落地落库：写入 localStorage，复水保持登录态
       localStorage.setItem('blog_token', res.data.token)
@@ -90,9 +90,9 @@ onMounted(async () => {
       // 5. 🎯 核心一键开火：轰击无线电，让首页无刷新静默拉取最新的有权数据流！
       emitLoginSuccessRefresh()
 
-      // 6. 丝滑重定向回首页
+      // 6. 丝滑重定向回登录前页面
       setTimeout(() => {
-        router.push('/')
+        router.push(consumeAuthRedirect('/'))
       }, 1200)
     } else {
       throw new Error(res.message || '后端网关拒绝了本次握手')
@@ -104,7 +104,7 @@ onMounted(async () => {
     statusDesc.value = `换码通道猝死：${err.message || '远端服务器单方面断开套接字'}`
 
     // 失败降级回弹
-    setTimeout(() => router.push('/'), 3500)
+    setTimeout(() => router.push(consumeAuthRedirect('/')), 3500)
   }
 })
 </script>

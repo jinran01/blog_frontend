@@ -64,26 +64,26 @@
         :open-user-profile-modal="openUserProfileModal"
     />
 
-    <div class="absolute bottom-12 left-0 right-0 z-30 px-4 flex justify-center">
-      <div class="w-full max-w-2xl bg-zinc-900/60 backdrop-blur-xl border border-white/10 p-3 rounded-2xl shadow-2xl relative transition-all hover:border-white/15">
+    <div class="absolute bottom-4 sm:bottom-12 left-0 right-0 z-30 px-3 sm:px-4 flex justify-center">
+      <div class="w-full max-w-2xl bg-zinc-900/60 backdrop-blur-xl border border-white/10 p-3 rounded-xl sm:rounded-2xl shadow-2xl relative transition-all hover:border-white/15">
         <div class="absolute -top-0.5 -left-0.5 w-2 h-2 border-t border-l border-cyan-500"></div>
         <div class="absolute -bottom-0.5 -right-0.5 w-2 h-2 border-b border-r border-cyan-500"></div>
 
-        <div v-if="!isLoggedIn" class="w-full flex items-center justify-between px-3 py-1.5 text-xs">
-          <span class="text-zinc-400 tracking-wide flex items-center gap-1.5">
+        <div v-if="!isLoggedIn" class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-2 sm:px-3 py-1.5 text-xs">
+          <span class="text-zinc-400 tracking-wide flex items-start sm:items-center gap-1.5 leading-relaxed">
             <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
             🔒 核心发射端处于锁定态，广播信号需要全栈身份鉴权
           </span>
           <button
               @click="openGlobalAuth(true)"
-              class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all font-mono text-[11px] cursor-pointer"
+              class="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all font-mono text-[11px] cursor-pointer"
           >
             [ 原地授权登录 ]
           </button>
         </div>
 
-        <div v-else class="w-full flex items-center gap-3">
-          <div class="flex items-center space-x-2.5 px-2.5 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] text-cyan-400 max-w-[150px] truncate">
+        <div v-else class="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <div class="w-full sm:w-auto flex items-center space-x-2.5 px-2.5 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] text-cyan-400 sm:max-w-[150px] truncate">
             <div class="w-5 h-5 rounded-full overflow-hidden border border-cyan-500/30 bg-zinc-950 flex-shrink-0 flex items-center justify-center">
               <img
                   v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))"
@@ -100,13 +100,13 @@
               type="text"
               @keyup.enter="launchBarrage"
               placeholder="说点什么，按回车或点右侧火箭广播发射..."
-              class="flex-1 bg-zinc-950/60 border border-white/5 rounded-xl px-4 py-2 text-xs text-zinc-100 focus:outline-none focus:border-cyan-500/50 transition-colors"
+              class="w-full sm:min-w-0 sm:flex-1 bg-zinc-950/60 border border-white/5 rounded-xl px-3 sm:px-4 py-2.5 sm:py-2 text-xs text-zinc-100 focus:outline-none focus:border-cyan-500/50 transition-colors"
           />
 
           <button
               @click="launchBarrage"
               :disabled="submitting"
-              class="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-1 cursor-pointer"
+              class="w-full sm:w-auto sm:flex-shrink-0 justify-center px-4 py-2.5 sm:py-2 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-1 cursor-pointer"
           >
             <span>{{ submitting ? '..' : '🚀 发射' }}</span>
           </button>
@@ -315,12 +315,13 @@ const checkSiteStatus = ()=>{
   }
 }
 
-onMounted( () => {
+onMounted(async () => {
   checkAuthStatus()
   syncAuthWithStorage()
-  fetchServerMessages()
-  loadSystemConfig()
+  const messagesPromise = fetchServerMessages()
+  await loadSystemConfig()
   checkSiteStatus()
+  await messagesPromise
   if (serverMessages.value.length > 0) {
     createBarrageInstance(serverMessages.value[0].nickname, serverMessages.value[0].content, serverMessages.value[0].avatar)
   }

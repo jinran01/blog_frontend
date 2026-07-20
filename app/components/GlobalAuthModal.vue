@@ -135,7 +135,8 @@
 import { ref, computed } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
 import { showToast } from "~/composables/useTost.js";
-import { useIsLoginState } from "~/composables/userAuth.js";
+import { saveAuthRedirect, useIsLoginState } from "~/composables/userAuth.js";
+import {useRuntimeConfig} from "#app";
 
 const showAuthModal = useAuthModalState()
 const isLoginView = useAuthViewState()
@@ -220,14 +221,18 @@ const handleRegister = async () => {
     authLoading.value = false
   }
 }
-
+const config = useRuntimeConfig()
 const handleGitHubOAuth = () => {
-  window.location.href = `https://github.com/login/oauth/authorize?client_id=Ov23limWU1KdnpLJXimv&redirect_uri=https://www.aifiee.cn/auth/callback`
+  const clientId = config.public.githubId
+  const redirectUri = config.public.githubRedirectUri
+  saveAuthRedirect()
+  window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}`
 }
 
 const handleQQOAuth = () => {
-  const appId = "1904696731"
-  const redirectUri = encodeURIComponent("https://www.aifiee.cn/auth/qq-callback")
+  const appId = config.public.qqId
+  const redirectUri = encodeURIComponent(config.public.qqRedirectUri)
+  saveAuthRedirect()
   window.location.href = `https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=${appId}&redirect_uri=${redirectUri}&state=SYSTEM_QQ_AUTH`
 }
 </script>

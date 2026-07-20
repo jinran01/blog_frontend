@@ -1,10 +1,10 @@
 <template>
   <div
-      class="min-h-screen bg-slate-50 dark:bg-[#030408] text-zinc-800 dark:text-zinc-100 font-mono transition-colors duration-500 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]">
+      class="min-h-screen bg-slate-50 dark:bg-[#030408]  text-zinc-800 dark:text-zinc-100 font-mono transition-colors duration-500 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]">
 
-    <div
-        class="fixed top-0 left-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 z-50 transition-all duration-100"
-        :style="{ width: `${scrollProgress}%` }"></div>
+<!--    <div-->
+<!--        class="fixed top-0 left-0 h-1 bg-gradient-to-r z-[100] from-cyan-500 via-blue-500 to-indigo-600 z-50 transition-all duration-100"-->
+<!--        :style="{ width: `${scrollProgress}%` }"></div>-->
 
     <AppHeader
         v-model:dark="isDark"
@@ -55,8 +55,8 @@
 
             <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400 dark:text-zinc-500 min-w-0">
               <span class="flex items-center space-x-1 text-zinc-700 dark:text-zinc-300 min-w-0 max-w-[80px] sm:max-w-[150px]">
-                <span class="font-bold truncate break-all" :title="article.author">
-                  {{ article.author }}
+                <span class="font-bold truncate break-all" :title="article.nickname">
+                  {{ article.nickname }}
                 </span>
               </span>
               <span class="flex-shrink-0">•</span>
@@ -65,12 +65,45 @@
               <span class="px-2 py-0.5 bg-cyan-500/10 text-cyan-500 rounded text-[11px] font-bold uppercase flex-shrink-0">
                 {{ article.categoryName }}
               </span>
+              <span class="flex-shrink-0">•</span>
+              <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex-shrink-0">
+                预计 {{ readingMinutes }} 分钟读完
+              </span>
+            </div>
+
+            <div
+                v-if="articleSummary"
+                class="mt-5 rounded-2xl border border-cyan-500/15 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.08] px-4 py-3.5">
+              <div class="mb-1.5 flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-cyan-500 uppercase">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse"></span>
+                本文导读
+              </div>
+              <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 font-sans">
+                {{ articleSummary }}
+              </p>
             </div>
           </header>
 
-          <div class="article-markdown-wrapper text-zinc-700 dark:text-zinc-300">
-            <MdPreview editor-id="ctrl-blog-preview" :model-value="markdownContent" theme="dark"
+          <div class="article-markdown-wrapper article-readable text-zinc-700 dark:text-zinc-300">
+            <MdPreview editor-id="ctrl-blog-preview" :model-value="articleRenderContent" :theme="isDark ? 'dark' : 'light'"
                        class="!bg-transparent !p-0"/>
+          </div>
+
+          <div
+              v-if="articleTags.length"
+              class="mt-8 border-t border-dashed border-zinc-200 dark:border-zinc-900 pt-5">
+            <div class="mb-3 flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-zinc-400 uppercase">
+              <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
+              文章标签
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                  v-for="tag in articleTags"
+                  :key="tag"
+                  class="px-2.5 py-1 rounded-lg border border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900/50 text-[11px] font-bold text-zinc-500 dark:text-zinc-400 hover:border-cyan-500/40 hover:text-cyan-500 transition-colors">
+                #{{ tag }}
+              </span>
+            </div>
           </div>
 
           <div
@@ -370,19 +403,155 @@
         </div>
 
         <div
-            class="bg-white dark:bg-zinc-950 p-5 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-md space-y-3">
-          <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-900 pb-2">
+            class="hidden lg:flex min-h-0 flex-col bg-white dark:bg-zinc-950 p-5 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-md transition-all duration-300"
+            :class="isDesktopTocCollapsed ? 'max-h-16' : 'max-h-[calc(100vh-28rem)]'">
+          <div
+              class="flex flex-shrink-0 items-center justify-between"
+              :class="isDesktopTocCollapsed ? '' : 'border-b border-zinc-100 dark:border-zinc-900 pb-2'">
             <h4 class="text-xs tracking-widest text-zinc-400 uppercase">📖 文章目录</h4>
-            <span class="text-[10px] font-bold text-cyan-500 bg-cyan-500/10 px-1.5 py-0.5 rounded">{{
-                scrollProgress
-              }}%</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold text-cyan-500 bg-cyan-500/10 px-1.5 py-0.5 rounded">{{
+                  scrollProgress
+                }}%</span>
+              <button
+                  @click="isDesktopTocCollapsed = !isDesktopTocCollapsed"
+                  class="h-6 w-6 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[10px] font-black text-zinc-400 transition-colors hover:border-cyan-500/40 hover:text-cyan-500 cursor-pointer"
+                  :title="isDesktopTocCollapsed ? '展开目录' : '折叠目录'">
+                {{ isDesktopTocCollapsed ? '+' : '-' }}
+              </button>
+            </div>
           </div>
-          <div class="toc-catalog-container text-xs">
-            <MdCatalog editor-id="ctrl-blog-preview" scroll-element="html" class="custom-md-catalog"/>
+          <div
+              v-show="!isDesktopTocCollapsed"
+              class="toc-catalog-container mt-3 min-h-0 flex-1 overflow-y-auto pr-1 text-xs">
+            <MdCatalog
+                v-if="articleRenderContent"
+                editor-id="ctrl-blog-preview"
+                scroll-element="html"
+                :scroll-element-offset-top="catalogScrollOffset"
+                :offset-top="catalogActiveOffset"
+                class="custom-md-catalog"
+                @click="syncCatalogActiveAfterClick"/>
+            <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-6 text-center text-[11px] leading-relaxed text-zinc-400">
+              目录正在同步
+            </div>
           </div>
         </div>
       </aside>
     </div>
+
+    <transition name="fade">
+      <div v-if="isMobileTocOpen" class="fixed inset-0 z-[90] lg:hidden">
+        <div class="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm" @click="isMobileTocOpen = false"></div>
+        <div class="absolute left-4 right-4 bottom-24 max-h-[58vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-900 px-4 py-3">
+            <div class="text-xs font-black tracking-widest text-zinc-500 dark:text-zinc-400">文章目录</div>
+            <button @click="isMobileTocOpen = false"
+                    class="rounded-xl border border-zinc-200 dark:border-zinc-800 px-2 py-1 text-[10px] font-bold text-zinc-400 hover:text-rose-500 cursor-pointer">
+              ESC
+            </button>
+          </div>
+          <div class="max-h-[46vh] overflow-y-auto p-4">
+            <MdCatalog
+                v-if="articleRenderContent"
+                editor-id="ctrl-blog-preview"
+                scroll-element="html"
+                :scroll-element-offset-top="catalogScrollOffset"
+                :offset-top="catalogActiveOffset"
+                class="custom-md-catalog"
+                @click="isMobileTocOpen = false; syncCatalogActiveAfterClick()"/>
+            <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-8 text-center text-xs text-zinc-400">
+              目录正在同步
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <transition name="fade">
+      <div
+          v-if="showReadingResumePrompt"
+          class="fixed left-4 right-4 bottom-20 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-cyan-500/20 bg-white/92 px-4 py-3 text-xs shadow-2xl shadow-cyan-500/10 backdrop-blur-md dark:bg-zinc-950/92 sm:w-[360px] lg:left-auto lg:right-6 lg:top-20 lg:bottom-auto">
+        <div class="min-w-0">
+          <div class="font-black text-zinc-900 dark:text-zinc-100">检测到上次阅读位置</div>
+          <div class="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">
+            已读到 {{ savedReadingPosition?.percent || 0 }}%，可继续同步阅读轨迹
+          </div>
+        </div>
+        <div class="flex flex-shrink-0 items-center gap-2">
+          <button
+              @click="resumeReadingPosition"
+              class="rounded-xl bg-cyan-500 px-3 py-2 text-[11px] font-black text-black transition-all active:scale-95 cursor-pointer">
+            继续
+          </button>
+          <button
+              @click="dismissReadingResumePrompt"
+              class="rounded-xl border border-zinc-200 px-2.5 py-2 text-[11px] font-bold text-zinc-400 transition-colors hover:text-rose-500 dark:border-zinc-800 cursor-pointer">
+            关闭
+          </button>
+        </div>
+      </div>
+    </transition>
+
+    <div
+        v-if="article"
+        class="lg:hidden fixed right-4 bottom-5 z-40 flex items-end gap-1">
+      <button v-if="isMobileActionMenuOpen" @click="handleMobileLike"
+              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black shadow-2xl shadow-zinc-950/10 backdrop-blur-md transition-all cursor-pointer"
+              :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' : 'text-zinc-500 dark:text-zinc-400 hover:bg-rose-500/10 hover:text-rose-500'">
+        赞 {{ localLikes }}
+      </button>
+      <button v-if="isMobileActionMenuOpen" @click="handleMobileStar"
+              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black shadow-2xl shadow-zinc-950/10 backdrop-blur-md transition-all cursor-pointer"
+              :class="isStarred && isLoggedIn ? 'bg-amber-400 text-black shadow-md shadow-amber-500/20' : 'text-zinc-500 dark:text-zinc-400 hover:bg-amber-500/10 hover:text-amber-500'">
+        藏 {{ localStars }}
+      </button>
+      <button v-if="isMobileActionMenuOpen" @click="openMobileToc"
+              class="h-10 w-10 overflow-hidden rounded-2xl bg-cyan-500 px-0 text-black text-[11px] font-black shadow-md shadow-cyan-500/20 transition-all cursor-pointer active:scale-95">
+        目录
+      </button>
+      <button v-if="isMobileActionMenuOpen" @click="handleMobileScrollToComments"
+              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black text-zinc-500 dark:text-zinc-400 shadow-2xl shadow-zinc-950/10 backdrop-blur-md hover:bg-cyan-500/10 hover:text-cyan-500 transition-all cursor-pointer">
+        评论
+      </button>
+      <button v-if="isMobileActionMenuOpen" @click="handleMobileShare"
+              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black text-zinc-500 dark:text-zinc-400 shadow-2xl shadow-zinc-950/10 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-all cursor-pointer">
+        分享
+      </button>
+      <button
+          @click="isMobileActionMenuOpen = !isMobileActionMenuOpen"
+          class="h-12 w-12 rounded-2xl border border-cyan-500/30 bg-white/90 dark:bg-zinc-950/90 text-cyan-500 shadow-2xl shadow-cyan-500/10 backdrop-blur-md flex flex-col items-center justify-center text-[10px] font-black leading-none cursor-pointer active:scale-95 transition-all"
+          :class="isMobileActionMenuOpen ? 'border-cyan-400 bg-cyan-500 text-black dark:bg-cyan-500' : ''"
+          title="文章操作">
+        <span>{{ isMobileActionMenuOpen ? 'CLOSE' : scrollProgress + '%' }}</span>
+      </button>
+    </div>
+
+    <transition name="fade">
+      <div
+          v-if="imagePreviewOpen"
+          class="fixed inset-0 z-[120] flex items-center justify-center bg-zinc-950/88 px-4 py-6 backdrop-blur-md"
+          @click.self="closeImagePreview">
+        <button
+            @click.stop="closeImagePreview"
+            class="absolute right-4 top-4 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-black text-white/80 backdrop-blur-md hover:border-cyan-400/50 hover:text-cyan-300 transition-colors cursor-pointer">
+          ESC
+        </button>
+        <div class="max-w-6xl w-full">
+          <img
+              :src="previewImageUrl"
+              :alt="previewImageAlt"
+              class="mx-auto max-h-[82vh] max-w-full rounded-2xl border border-white/10 object-contain shadow-2xl shadow-black/40"
+              @click.stop
+          />
+          <div
+              v-if="previewImageAlt"
+              class="mx-auto mt-3 max-w-3xl truncate text-center text-xs font-mono text-white/55">
+            {{ previewImageAlt }}
+          </div>
+        </div>
+      </div>
+    </transition>
 
   </div>
 </template>
@@ -411,10 +580,74 @@ const loading = ref(true)
 const article = ref(null)
 const markdownContent = ref('')
 const scrollProgress = ref(0)
+const catalogScrollOffset = 104
+const catalogActiveOffset = 168
 
 const isLoggedIn = computed(()=> useIsLoginState().value)
 const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'})))
 
+const normalizeTagItem = (tag) => {
+  if (typeof tag === 'string') return tag.trim()
+  return (tag?.tagName || tag?.name || tag?.label || tag?.title || '').trim()
+}
+
+const articleTags = computed(() => {
+  const rawTags = article.value?.tags || article.value?.tagNames || article.value?.articleTags || article.value?.tagList || []
+  const tagList = Array.isArray(rawTags) ? rawTags : String(rawTags).split(/[,，\s]+/)
+  return [...new Set(tagList.map(normalizeTagItem).filter(Boolean))].slice(0, 8)
+})
+
+const articleSummary = computed(() => {
+  const rawSummary = article.value?.summary || article.value?.excerpt || article.value?.description || ''
+  return String(rawSummary).trim()
+})
+
+const normalizeHeadingText = (text) => {
+  return String(text || '')
+      .replace(/^[#\s]+/, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/[*_`~\[\]'"“”‘’]/g, '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toLowerCase()
+}
+
+const stripDuplicateLeadingTitle = (content) => {
+  const source = String(content || '')
+  const pageTitle = normalizeHeadingText(article.value?.title)
+  if (!source || !pageTitle) return source
+
+  const firstHeadingMatch = source.match(/^(\s|\uFEFF)*(#{1,3})[ \t]+([^\r\n]+?)[ \t]*#*[ \t]*(?:\r?\n|$)/)
+  if (!firstHeadingMatch) return source
+
+  const contentTitle = normalizeHeadingText(firstHeadingMatch[3])
+  if (contentTitle !== pageTitle) return source
+
+  return source.slice(firstHeadingMatch[0].length).replace(/^\s*\r?\n/, '')
+}
+
+const articleRenderContent = computed(() => {
+  return stripDuplicateLeadingTitle(markdownContent.value)
+})
+
+const plainMarkdownText = computed(() => {
+  return articleRenderContent.value
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/`[^`]*`/g, ' ')
+      .replace(/!\[[^\]]*]\([^)]*\)/g, ' ')
+      .replace(/\[[^\]]*]\([^)]*\)/g, ' ')
+      .replace(/[#>*_~\-|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+})
+
+const readingMinutes = computed(() => {
+  const text = plainMarkdownText.value || articleSummary.value || article.value?.title || ''
+  const cjkCount = (text.match(/[\u4e00-\u9fa5]/g) || []).length
+  const latinWordCount = (text.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length
+  const estimatedWords = cjkCount + latinWordCount
+  return Math.max(1, Math.ceil(estimatedWords / 420))
+})
 
 const isLiked = ref(false)
 const isStarred = ref(false)
@@ -454,6 +687,24 @@ const siteStatus = computed(()=>sysConfig.value.siteStatus)
 const isAuditComment = computed(()=>sysConfig.value.isAuditComment)
 
 const isDark = ref(false)
+const isMobileTocOpen = ref(false)
+const isMobileActionMenuOpen = ref(false)
+const isDesktopTocCollapsed = ref(false)
+const imagePreviewOpen = ref(false)
+const previewImageUrl = ref('')
+const previewImageAlt = ref('')
+const imagePreviewClosing = ref(false)
+let imagePreviewCloseTimer = null
+const showReadingResumePrompt = ref(false)
+const savedReadingPosition = ref(null)
+const isScrollMetricsReady = ref(false)
+let readingSaveTimer = null
+let readingResumeCheckTimer = null
+let readingResumeAutoHideTimer = null
+let scrollMetricsReadyTimer = null
+let previousScrollRestoration = null
+const READING_POSITION_EXPIRE_MS = 30 * 24 * 60 * 60 * 1000
+const READING_RESUME_AUTO_HIDE_MS = 8000
 
 // 主评论框状态
 const showMainEmoji = ref(false)
@@ -726,22 +977,252 @@ const handleStar = async () => {
   }
 }
 
-const copyShareLink = () => {
+const copyTextToClipboard = async (text) => {
+  if (typeof window === 'undefined') return false
+  if (navigator.clipboard?.writeText && window.isSecureContext) {
+    await navigator.clipboard.writeText(text)
+    return true
+  }
+
+  const dummy = document.createElement('textarea')
+  dummy.value = text
+  dummy.setAttribute('readonly', '')
+  dummy.style.position = 'fixed'
+  dummy.style.opacity = '0'
+  document.body.appendChild(dummy)
+  dummy.select()
+  const copied = document.execCommand('copy')
+  document.body.removeChild(dummy)
+  return copied
+}
+
+const copyShareLink = async () => {
   if (typeof window !== 'undefined') {
+    try {
+      const copied = await copyTextToClipboard(window.location.href)
+      if (!copied) throw new Error('Clipboard write returned false')
+      showToast('📋 分享链接已复制到系统剪贴板！')
+      return
+    } catch (e) {
+      console.warn('Clipboard API unavailable, using legacy fallback')
+    }
     const dummy = document.createElement('input');
     document.body.appendChild(dummy);
     dummy.value = window.location.href;
     dummy.select();
     document.execCommand('copy');
     document.body.removeChild(dummy)
-    showToast('📋 分享连接已复制到系统剪切板！')
+    showToast('📋 分享链接已复制到系统剪贴板！')
   }
 }
 
+const readingPositionKey = () => `article_reading_position_${articleId}`
+
+const clearReadingPosition = () => {
+  if (typeof window === 'undefined') return
+  localStorage.removeItem(readingPositionKey())
+  savedReadingPosition.value = null
+  showReadingResumePrompt.value = false
+  clearReadingResumeAutoHideTimer()
+}
+
+const clearReadingResumeAutoHideTimer = () => {
+  if (!readingResumeAutoHideTimer) return
+  clearTimeout(readingResumeAutoHideTimer)
+  readingResumeAutoHideTimer = null
+}
+
+const scheduleReadingResumeAutoHide = () => {
+  if (typeof window === 'undefined') return
+  clearReadingResumeAutoHideTimer()
+  readingResumeAutoHideTimer = window.setTimeout(() => {
+    showReadingResumePrompt.value = false
+    readingResumeAutoHideTimer = null
+  }, READING_RESUME_AUTO_HIDE_MS)
+}
+
+const saveReadingPosition = () => {
+  if (typeof window === 'undefined' || !articleId) return
+  if (scrollProgress.value >= 95) {
+    clearReadingPosition()
+    return
+  }
+  if (scrollProgress.value < 5 || window.scrollY < 120) return
+
+  localStorage.setItem(readingPositionKey(), JSON.stringify({
+    scrollY: window.scrollY,
+    percent: scrollProgress.value,
+    updatedAt: Date.now()
+  }))
+}
+
+const scheduleSaveReadingPosition = () => {
+  if (typeof window === 'undefined' || !isScrollMetricsReady.value) return
+  if (readingSaveTimer) clearTimeout(readingSaveTimer)
+  readingSaveTimer = window.setTimeout(saveReadingPosition, 800)
+}
+
+const checkReadingPosition = () => {
+  if (typeof window === 'undefined' || !articleId) return
+  try {
+    const raw = localStorage.getItem(readingPositionKey())
+    if (!raw) return
+    const position = JSON.parse(raw)
+    const isExpired = Date.now() - Number(position.updatedAt || 0) > READING_POSITION_EXPIRE_MS
+    const percent = Number(position.percent || 0)
+    const scrollY = Number(position.scrollY || 0)
+
+    if (isExpired || percent >= 95) {
+      clearReadingPosition()
+      return
+    }
+    if (percent > 5 && percent < 95 && scrollY > 120) {
+      savedReadingPosition.value = {
+        scrollY,
+        percent: Math.floor(percent),
+        updatedAt: position.updatedAt
+      }
+      showReadingResumePrompt.value = true
+      scheduleReadingResumeAutoHide()
+    }
+  } catch (e) {
+    clearReadingPosition()
+  }
+}
+
+const scheduleReadingPositionCheck = () => {
+  if (typeof window === 'undefined') return
+  if (readingResumeCheckTimer) clearTimeout(readingResumeCheckTimer)
+  readingResumeCheckTimer = window.setTimeout(checkReadingPosition, 450)
+}
+
+const resumeReadingPosition = () => {
+  if (typeof window === 'undefined' || !savedReadingPosition.value) return
+  clearReadingResumeAutoHideTimer()
+  showReadingResumePrompt.value = false
+  window.scrollTo({
+    top: savedReadingPosition.value.scrollY,
+    behavior: 'smooth'
+  })
+}
+
+const dismissReadingResumePrompt = () => {
+  clearReadingResumeAutoHideTimer()
+  showReadingResumePrompt.value = false
+}
+
 const updateScrollMetrics = () => {
+  if (!isScrollMetricsReady.value || loading.value) {
+    scrollProgress.value = 0
+    return
+  }
   const scrollTop = window.scrollY
   const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  if (docHeight > 0) scrollProgress.value = Math.floor((scrollTop / docHeight) * 100)
+  if (docHeight <= 0) {
+    scrollProgress.value = 0
+    return
+  }
+  const nextProgress = Math.floor((scrollTop / docHeight) * 100)
+  scrollProgress.value = Math.min(100, Math.max(0, nextProgress))
+  scheduleSaveReadingPosition()
+}
+
+const scrollToComments = () => {
+  if (typeof window === 'undefined') return
+  document.getElementById('comments-section')?.scrollIntoView({behavior: 'smooth', block: 'start'})
+}
+
+const closeMobileActionMenu = () => {
+  isMobileActionMenuOpen.value = false
+}
+
+const handleMobileLike = async () => {
+  await handleLike()
+  closeMobileActionMenu()
+}
+
+const handleMobileStar = async () => {
+  await handleStar()
+  closeMobileActionMenu()
+}
+
+const handleMobileScrollToComments = () => {
+  scrollToComments()
+  closeMobileActionMenu()
+}
+
+const openMobileToc = () => {
+  isMobileTocOpen.value = true
+  closeMobileActionMenu()
+}
+
+const handleMobileShare = async () => {
+  await copyShareLink()
+  closeMobileActionMenu()
+}
+
+const syncCatalogActiveAfterClick = () => {
+  if (typeof window === 'undefined') return
+  window.setTimeout(() => {
+    window.dispatchEvent(new Event('scroll'))
+    document.documentElement.dispatchEvent(new Event('scroll'))
+  }, 380)
+}
+
+const openImagePreview = (img) => {
+  if (imagePreviewClosing.value) return
+  if (imagePreviewCloseTimer) {
+    clearTimeout(imagePreviewCloseTimer)
+    imagePreviewCloseTimer = null
+  }
+  previewImageUrl.value = img.currentSrc || img.src
+  previewImageAlt.value = img.alt || article.value?.title || '文章图片'
+  imagePreviewOpen.value = true
+}
+
+const closeImagePreview = () => {
+  if (!imagePreviewOpen.value || imagePreviewClosing.value) return
+  imagePreviewClosing.value = true
+  imagePreviewOpen.value = false
+  if (imagePreviewCloseTimer) clearTimeout(imagePreviewCloseTimer)
+  imagePreviewCloseTimer = setTimeout(() => {
+    previewImageUrl.value = ''
+    previewImageAlt.value = ''
+    imagePreviewClosing.value = false
+    imagePreviewCloseTimer = null
+  }, 320)
+}
+
+const enhanceArticleImages = () => {
+  if (typeof window === 'undefined') return
+  nextTick(() => {
+    document.querySelectorAll('.article-markdown-wrapper img').forEach((img) => {
+      if (img.dataset.previewReady === 'true') return
+      img.dataset.previewReady = 'true'
+      img.classList.add('article-previewable-image')
+      const previewHandler = (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        openImagePreview(img)
+      }
+      img.__articlePreviewHandler = previewHandler
+      img.addEventListener('click', previewHandler)
+    })
+  })
+}
+
+const cleanupArticleImages = () => {
+  if (typeof window === 'undefined') return
+  document.querySelectorAll('.article-markdown-wrapper img').forEach((img) => {
+    if (img.__articlePreviewHandler) {
+      img.removeEventListener('click', img.__articlePreviewHandler)
+      delete img.__articlePreviewHandler
+    }
+  })
+}
+
+const handlePreviewKeydown = (event) => {
+  if (event.key === 'Escape' && imagePreviewOpen.value) closeImagePreview()
 }
 
 const transformContentToAbsolute = (content) => {
@@ -751,8 +1232,21 @@ const transformContentToAbsolute = (content) => {
     return match.replace(path, `${ossHost.value}/${path}`)
   })
 }
+
+const scheduleScrollMetricsReady = () => {
+  if (typeof window === 'undefined') return
+  if (scrollMetricsReadyTimer) clearTimeout(scrollMetricsReadyTimer)
+  scrollMetricsReadyTimer = window.setTimeout(() => {
+    isScrollMetricsReady.value = true
+    updateScrollMetrics()
+    scrollMetricsReadyTimer = null
+  }, 260)
+}
+
 const fetchArticleDetail = async () => {
   loading.value = true
+  isScrollMetricsReady.value = false
+  scrollProgress.value = 0
   try {
     // 1. 获取 OSS 域名
     const hostRes = await $apiFetch(`/api/v1/public/system/oss-host`).catch(() => null)
@@ -827,6 +1321,7 @@ const fetchArticleDetail = async () => {
     markdownContent.value = `### ✨ AI 智能摘要\n本文作者分享了全栈开发个人博客项目的历程...\n\n## 项目的技术选型\n* **后端技术栈**：Spring Boot 3 + Spring Security + Redis\n* **前端技术栈**：Nuxt 4 + Tailwind CSS + md-editor-v3`
   } finally {
     loading.value = false
+    nextTick(scheduleScrollMetricsReady)
   }
 }
 // const fetchArticleDetail = async () => {
@@ -900,41 +1395,145 @@ const checkSiteStatus = async ()=>{
 }
 
 onMounted( () => {
+  if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+    previousScrollRestoration = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+  }
   checkAuthStatus()
   syncAuthWithStorage()
   fetchArticleDetail()
   loadNextRootComments()
   setupScrollSensor()
   checkSiteStatus()
-  window.addEventListener('scroll', updateScrollMetrics)
+  window.addEventListener('scroll', updateScrollMetrics, {passive: true})
+  window.addEventListener('keydown', handlePreviewKeydown)
 })
 
 onGlobalLoginSuccess(async () => {
   await fetchArticleDetail()
 })
 
+watch(articleRenderContent, () => {
+  cleanupArticleImages()
+  enhanceArticleImages()
+  scheduleReadingPositionCheck()
+})
+
 onBeforeUnmount(() => {
+  if (typeof window !== 'undefined' && previousScrollRestoration && 'scrollRestoration' in window.history) {
+    window.history.scrollRestoration = previousScrollRestoration
+  }
   window.removeEventListener('scroll', updateScrollMetrics)
+  window.removeEventListener('keydown', handlePreviewKeydown)
+  cleanupArticleImages()
+  if (imagePreviewCloseTimer) clearTimeout(imagePreviewCloseTimer)
+  if (readingSaveTimer) clearTimeout(readingSaveTimer)
+  if (readingResumeCheckTimer) clearTimeout(readingResumeCheckTimer)
+  if (readingResumeAutoHideTimer) clearTimeout(readingResumeAutoHideTimer)
+  if (scrollMetricsReadyTimer) clearTimeout(scrollMetricsReadyTimer)
   if (bottomObserver) bottomObserver.disconnect()
 })
 </script>
 <style>
+html {
+  scroll-padding-top: 104px;
+}
+
 .custom-md-catalog .md-editor-catalog-link {
+  position: relative;
   font-family: monospace !important;
   font-size: 12px !important;
   color: #71717a !important;
-  padding: 4px 0 4px 8px !important;
+  padding: 4px 8px 4px 12px !important;
   transition: all 0.2s ease-in-out;
-  border-left: 1px solid rgba(120, 120, 120, 0.1);
+  border-left: 0 !important;
+  border-radius: 8px;
   display: block;
 }
 
-.custom-md-catalog .md-editor-catalog-active > .md-editor-catalog-link {
+.custom-md-catalog .md-editor-catalog-indicator {
+  display: none !important;
+}
+
+.custom-md-catalog .md-editor-catalog-link span {
+  color: inherit !important;
+}
+
+.custom-md-catalog .md-editor-catalog-active {
+  position: relative !important;
+  background: transparent !important;
+}
+
+.custom-md-catalog .md-editor-catalog-active:not(:has(.md-editor-catalog-active)) > .md-editor-catalog-link {
   color: #06b6d4 !important;
   font-weight: 700 !important;
-  border-left: 2px solid #06b6d4 !important;
   background-color: rgba(6, 182, 212, 0.05);
-  padding-left: 10px !important;
+}
+
+.custom-md-catalog .md-editor-catalog-link.md-editor-catalog-active {
+  color: #06b6d4 !important;
+  font-weight: 700 !important;
+  background-color: rgba(6, 182, 212, 0.05);
+}
+
+.custom-md-catalog .md-editor-catalog-active::before,
+.custom-md-catalog .md-editor-catalog-active::after,
+.toc-catalog-container .md-editor-catalog-active::before,
+.toc-catalog-container .md-editor-catalog-active::after {
+  display: none !important;
+  content: none !important;
+}
+
+.custom-md-catalog .md-editor-catalog-active:not(:has(.md-editor-catalog-active)) > .md-editor-catalog-link,
+.custom-md-catalog .md-editor-catalog-link.md-editor-catalog-active,
+.custom-md-catalog .md-editor-catalog-link:hover {
+  color: #06b6d4 !important;
+}
+
+.custom-md-catalog .md-editor-catalog-active:has(.md-editor-catalog-active) > .md-editor-catalog-link {
+  color: #71717a !important;
+  font-weight: 400 !important;
+  background-color: transparent;
+}
+
+.custom-md-catalog .md-editor-catalog-active:not(:has(.md-editor-catalog-active)) > .md-editor-catalog-link::before,
+.custom-md-catalog .md-editor-catalog-link.md-editor-catalog-active::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 3px;
+  width: 3px;
+  border-radius: 999px;
+  background: #06b6d4;
+  content: "";
+}
+
+.custom-md-catalog .md-editor-catalog-active:has(.md-editor-catalog-active) > .md-editor-catalog-link::before {
+  content: none;
+}
+
+.toc-catalog-container {
+  position: relative;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(6, 182, 212, 0.38) transparent;
+}
+
+.toc-catalog-container::-webkit-scrollbar {
+  width: 4px;
+}
+
+.toc-catalog-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.toc-catalog-container::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(6, 182, 212, 0.35);
+}
+
+.toc-catalog-container:hover::-webkit-scrollbar-thumb {
+  background: rgba(6, 182, 212, 0.58);
 }
 
 .fade-enter-active, .fade-leave-active {
@@ -952,6 +1551,103 @@ onBeforeUnmount(() => {
 
 .dark :deep(.md-editor-preview-wrapper) {
   padding: 0 !important;
+}
+
+.article-readable .md-editor-preview-wrapper,
+.article-readable .md-editor-preview {
+  max-width: 76ch;
+  margin: 0 auto;
+  color: inherit !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15.5px;
+  line-height: 1.9;
+}
+
+.article-readable .md-editor-preview h1,
+.article-readable .md-editor-preview h2,
+.article-readable .md-editor-preview h3,
+.article-readable .md-editor-preview h4 {
+  color: inherit;
+  letter-spacing: 0;
+  scroll-margin-top: 104px;
+}
+
+.article-readable .md-editor-preview p {
+  margin: 1em 0;
+}
+
+.article-readable .md-editor-preview img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border-radius: 1rem;
+  border: 1px solid rgba(113, 113, 122, 0.18);
+  box-shadow: 0 18px 45px -28px rgba(15, 23, 42, 0.45);
+}
+
+.article-readable .md-editor-preview img.article-previewable-image {
+  cursor: zoom-in;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.article-readable .md-editor-preview img.article-previewable-image:hover {
+  border-color: rgba(6, 182, 212, 0.45);
+  box-shadow: 0 22px 55px -30px rgba(6, 182, 212, 0.45);
+  transform: translateY(-1px);
+}
+
+.article-readable .md-editor-preview blockquote {
+  border-left-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.06);
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.article-readable .md-editor-preview .md-editor-code {
+  margin: 1.6rem 0;
+  overflow: hidden;
+  border: 1px solid rgba(113, 113, 122, 0.2);
+  border-radius: 1rem;
+  background: #272b33;
+  box-shadow: 0 18px 45px -32px rgba(15, 23, 42, 0.55);
+}
+
+.article-readable .md-editor-preview .md-editor-code .md-editor-code-head {
+  height: 38px;
+  margin: 0;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: #252932;
+}
+
+.article-readable .md-editor-preview .md-editor-code pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #272b33;
+  overflow: auto;
+}
+
+.article-readable .md-editor-preview .md-editor-code code {
+  background: transparent;
+}
+
+.article-readable .md-editor-preview .md-editor-code .md-editor-code-action {
+  opacity: 0.78;
+  transition: opacity 0.2s ease;
+}
+
+.article-readable .md-editor-preview .md-editor-code:hover .md-editor-code-action {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .article-readable .md-editor-preview-wrapper,
+  .article-readable .md-editor-preview {
+    max-width: 100%;
+    font-size: 15px;
+    line-height: 1.85;
+  }
 }
 
 .animate-fade-in {
