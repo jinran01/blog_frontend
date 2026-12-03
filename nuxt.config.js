@@ -9,6 +9,9 @@ export default defineNuxtConfig({
             githubRedirectUri: process.env.NUXT_PUBLIC_GITHUB_REDIRECT_URI || process.env.GITHUB_REDIRECT_URI || '',
             qqId: process.env.NUXT_PUBLIC_QQ_ID || process.env.QQ_ID || '',
             qqRedirectUri: process.env.NUXT_PUBLIC_QQ_REDIRECT_URI || process.env.QQ_REDIRECT_URI || '',
+            musicServer: process.env.NUXT_PUBLIC_MUSIC_SERVER || 'netease',
+            musicPlaylistId: process.env.NUXT_PUBLIC_MUSIC_PLAYLIST_ID || '3778678',
+            metingApi: process.env.NUXT_PUBLIC_METING_API || '',
         }
     },
     modules: [

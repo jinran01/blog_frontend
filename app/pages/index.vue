@@ -491,8 +491,10 @@
           </div>
 
           <div
-              class="h-6 bg-zinc-950/60 rounded-lg border border-zinc-800/40 flex items-center justify-center px-2 text-[10px] text-cyan-400/80 italic text-center truncate">
-            {{ isAudioPlaying ? '🎵 正在播放音乐...' : '💤 播放器处于挂起静默状态' }}
+              class="h-7 bg-zinc-950/60 rounded-lg border border-zinc-800/40 flex items-center justify-center px-2.5 text-[10px] text-cyan-400/90 text-center truncate transition-all"
+              :title="displayLyricText"
+          >
+            {{ displayLyricText }}
           </div>
 
           <div class="space-y-1">
@@ -536,6 +538,7 @@
           @timeupdate="onAudioTimeUpdate"
           @loadedmetadata="onAudioMetadataLoaded"
           @ended="handleNextTrack"
+          @error="handleAudioError"
           preload="none"
       ></audio>
     </div>
@@ -1058,36 +1061,141 @@ const audioCurrentTime = ref(0)
 const audioDuration = ref(0)
 const currentTrackIndex = ref(0)
 
-const playlist = ref([
-  // {
-  //   title: "Cyber Cyber Ambient.mp3",
-  //   artist: "Lo-Fi Lounge Engine",
-  //   url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
-  // },
-  // {
-  //   title: "Deep Coding Focus Wave.mp3",
-  //   artist: "Synth Chaser",
-  //   url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
-  // }
-])
+const playlist = ref([])
+const isMusicLoading = ref(false)
+const currentLyrics = ref([])
+const lyricCache = new Map()
+let audioErrorSkipCount = 0
+
+const parseLrc = (lrcText) => {
+  if (!lrcText || typeof lrcText !== 'string') return []
+  const lines = lrcText.split(/\r?\n/)
+  const result = []
+  const timeTagRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g
+
+  for (const rawLine of lines) {
+    const matches = [...rawLine.matchAll(timeTagRegex)]
+    if (!matches.length) continue
+    const text = rawLine.replace(timeTagRegex, '').trim()
+    if (!text) continue
+
+    for (const match of matches) {
+      const minutes = Number(match[1])
+      const seconds = Number(match[2])
+      const msStr = match[3] || '0'
+      const fraction = Number(msStr.padEnd(3, '0')) / 1000
+      result.push({
+        time: minutes * 60 + seconds + fraction,
+        text
+      })
+    }
+  }
+
+  return result.sort((a, b) => a.time - b.time)
+}
+
+const loadCurrentTrackLyrics = async (lrcUrl) => {
+  if (!lrcUrl) {
+    currentLyrics.value = []
+    return
+  }
+  if (lyricCache.has(lrcUrl)) {
+    currentLyrics.value = lyricCache.get(lrcUrl)
+    return
+  }
+  try {
+    const res = await $fetch('/music-api/lyric', { query: { url: lrcUrl } })
+    const parsed = res?.code === 200 ? parseLrc(res.lrc) : []
+    lyricCache.set(lrcUrl, parsed)
+    // 确保异步返回时当前仍处于同一首歌
+    if (currentTrack.value.lrc === lrcUrl) {
+      currentLyrics.value = parsed
+    }
+  } catch {
+    if (currentTrack.value.lrc === lrcUrl) {
+      currentLyrics.value = []
+    }
+  }
+}
+
+const loadMusicPlaylist = async () => {
+  if (isMusicLoading.value || playlist.value.length > 0) return
+  isMusicLoading.value = true
+  try {
+    const res = await $fetch('/music-api/playlist')
+    if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
+      playlist.value = res.data
+    }
+  } catch (err) {
+    console.warn('歌单拉取失败:', err?.message || err)
+  } finally {
+    isMusicLoading.value = false
+  }
+}
 
 const currentTrack = computed(() => playlist.value[currentTrackIndex.value] || {
-  title: "未知载波",
-  artist: "Unknown",
-  url: ""
+  title: isMusicLoading.value ? "正在同步歌单..." : "未知载波",
+  artist: isMusicLoading.value ? "Loading" : "Unknown",
+  url: "",
+  lrc: ""
+})
+
+watch(() => currentTrack.value.lrc, (newLrcUrl) => {
+  if (import.meta.client) {
+    loadCurrentTrackLyrics(newLrcUrl)
+  }
+})
+
+const currentLyricLine = computed(() => {
+  const list = currentLyrics.value
+  if (!list.length) return ''
+  const t = audioCurrentTime.value + 0.25
+  let active = ''
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].time <= t) {
+      active = list[i].text
+    } else {
+      break
+    }
+  }
+  return active || list[0].text
+})
+
+const displayLyricText = computed(() => {
+  if (!isAudioPlaying.value) {
+    return currentLyricLine.value || '💤 播放器处于挂起静默状态'
+  }
+  return currentLyricLine.value || '🎵 纯音乐，请欣赏...'
 })
 
 const toggleAudioPlay = () => {
-  if (!audioEngine.value) return
+  if (!audioEngine.value || !currentTrack.value.url) return
   if (isAudioPlaying.value) {
     audioEngine.value.pause()
     isAudioPlaying.value = false
   } else {
     audioEngine.value.play().then(() => {
       isAudioPlaying.value = true
+      audioErrorSkipCount = 0
     }).catch(() => {
-      showToast('⚠️ 浏览器安全拦截：请手动点击播放按钮激活音频流。')
+      showToast('⚠️ 浏览器安全拦截或当前歌曲不可播，请尝试切歌。', 'warning')
     })
+  }
+}
+
+const handleAudioError = () => {
+  if (!isAudioPlaying.value || playlist.value.length <= 1) {
+    isAudioPlaying.value = false
+    return
+  }
+  // 防止网易云 VIP/失效链接死循环跳歌，最多连续自动跳过 3 首
+  if (audioErrorSkipCount < 3) {
+    audioErrorSkipCount++
+    handleNextTrack()
+  } else {
+    isAudioPlaying.value = false
+    audioErrorSkipCount = 0
+    showToast('⚠️ 当前歌单音频源暂不可用，请稍后再试。', 'warning')
   }
 }
 
@@ -1527,6 +1635,7 @@ onMounted(() => {
   } else {
     setupArticleScrollSensor()
   }
+  loadMusicPlaylist()
   document.addEventListener('click', handleClickOutside)
 })
 
