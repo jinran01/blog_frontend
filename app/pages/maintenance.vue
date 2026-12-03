@@ -84,9 +84,13 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { $apiFetch } from '~/composables/useApi.js'
+import { useSysConfigState } from '~/composables/blogConfig.js'
 
 const showToast = ref(false)
 const toastMessage = ref('')
+const reconnecting = ref(false)
+let toastTimer = null
 
 // 🌟 设定系统维护结束的终止物理时间戳（例如设为 2026年6月25日 00:00:00）
 const targetEndTime = Date.now() + 2 * 60 * 60 * 1000;
@@ -100,9 +104,13 @@ const countdown = ref({
 let timer = null
 
 const triggerToast = (msg) => {
+  if (toastTimer) clearTimeout(toastTimer)
   toastMessage.value = msg
   showToast.value = true
-  setTimeout(() => { showToast.value = false }, 3000)
+  toastTimer = setTimeout(() => {
+    showToast.value = false
+    toastTimer = null
+  }, 3000)
 }
 
 const formatNum = (num) => String(num).padStart(2, '0')
@@ -126,9 +134,24 @@ const updateCountdownEngine = () => {
   countdown.value.secs = Math.floor((diff % oneMin) / 1000)
 }
 
-// 🔄 测试连通性动作
-const attemptReconnect = () => {
-  triggerToast('📡 正在向主线槽发射探测波... 核心 API 依然处于物理熔断状态，请耐心等待。')
+// 🔄 真实探测后端服务与站点状态
+const attemptReconnect = async () => {
+  if (reconnecting.value) return
+  reconnecting.value = true
+  try {
+    const res = await $apiFetch('/api/v1/public/config/all')
+    if (res && res.code === 200 && res.data?.siteStatus === '1') {
+      useSysConfigState().value.siteStatus = '1'
+      triggerToast('✅ 服务已恢复正常，正在返回首页...')
+      setTimeout(() => navigateTo('/'), 600)
+    } else {
+      triggerToast('📡 探测完成：站点仍处于维护升级中，请稍后再试。')
+    }
+  } catch (err) {
+    triggerToast('📡 探测完成：核心 API 仍处于维护或不可达状态，请耐心等待。')
+  } finally {
+    reconnecting.value = false
+  }
 }
 
 onMounted(() => {
@@ -140,6 +163,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
+  if (toastTimer) clearTimeout(toastTimer)
 })
 </script>
 

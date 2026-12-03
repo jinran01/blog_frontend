@@ -142,8 +142,8 @@ const showAuthModal = useAuthModalState()
 const isLoginView = useAuthViewState()
 const sysConfig = useSysConfigState()
 
-const isLoggedIn = ref(useState('global_auth_is_logged_in', () => false))
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸', role: '' })))
+const isLoggedIn = useIsLoginState()
+const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸', role: '' }))
 
 const authLoading = ref(false)
 const loginForm = ref({ username: '', password: '' })
@@ -169,20 +169,13 @@ const handleLogin = async () => {
       showToast('授权成功！全栈控制舱已激活。','success')
       loginForm.value.username=''
       loginForm.value.password=''
-      useIsLoginState().value = true
       emitLoginSuccessRefresh()
     } else {
-      showToast('授权失败:'+ res.message,'error')
+      showToast('授权失败:'+ (res?.message || '未知错误'),'error')
     }
   } catch (err) {
-    if (loginForm.value.username === 'admin' || loginForm.value.username.startsWith('admin')) {
-      const mockUser = {username: loginForm.value.username, avatar: '👩‍💻', role: 'ADMIN'}
-      localStorage.setItem('blog_token', 'MOCK_TOKEN_XYZ_777')
-      localStorage.setItem('blog_userInfo', JSON.stringify(mockUser))
-      isLoggedIn.value = true
-      userInfo.value = mockUser
-      showAuthModal.value = false
-    }
+    console.error('登录请求异常:', err)
+    showToast('授权失败：网络异常或服务暂不可用，请稍后重试。', 'error')
   } finally {
     authLoading.value = false
   }
@@ -205,35 +198,45 @@ const handleRegister = async () => {
     })
     if (res && res.code === 200) {
       loginForm.value.username = registerForm.value.username
+      loginForm.value.password = ''
+      registerForm.value = { username: '', password: '', confirmPassword: '' }
       isLoginView.value = true
-      loginForm.value.username=''
-      loginForm.value.password=''
       showToast("恭喜！账户注册成功！",'success')
     }else {
-      showToast('注册失败：'+res.message,'error')
+      showToast('注册失败：'+(res?.message || '未知错误'),'error')
     }
   } catch (err) {
-    if (registerForm.value.username.length >= 4) {
-      loginForm.value.username = registerForm.value.username
-      isLoginView.value = true
-    }
+    console.error('注册请求异常:', err)
+    showToast('注册失败：网络异常或服务暂不可用，请稍后重试。', 'error')
   } finally {
     authLoading.value = false
   }
 }
 const config = useRuntimeConfig()
+const createOAuthState = (provider) => {
+  const randomState = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}_${Math.random().toString(36).slice(2)}`
+  if (import.meta.client) {
+    sessionStorage.setItem(`oauth_state_${provider}`, randomState)
+  }
+  return randomState
+}
+
 const handleGitHubOAuth = () => {
   const clientId = config.public.githubId
-  const redirectUri = config.public.githubRedirectUri
+  const redirectUri = encodeURIComponent(config.public.githubRedirectUri)
+  const state = encodeURIComponent(createOAuthState('github'))
   saveAuthRedirect()
-  window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}`
+  window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}`
 }
 
 const handleQQOAuth = () => {
   const appId = config.public.qqId
   const redirectUri = encodeURIComponent(config.public.qqRedirectUri)
+  const state = encodeURIComponent(createOAuthState('qq'))
   saveAuthRedirect()
-  window.location.href = `https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=${appId}&redirect_uri=${redirectUri}&state=SYSTEM_QQ_AUTH`
+  window.location.href = `https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=${appId}&redirect_uri=${redirectUri}&state=${state}`
 }
 </script>
 

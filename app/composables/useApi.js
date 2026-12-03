@@ -9,8 +9,8 @@ export const useApiBase = () => {
     const apiBase = useState('api_base', () => config.public.apiBase || '')
 
 
-    // 仅在客户端挂载时，允许本地调试覆盖 API 地址；生产不需要改代码
-    if (import.meta.client) {
+    // 仅在开发环境的客户端挂载时，允许本地调试覆盖 API 地址；生产禁止覆盖
+    if (import.meta.dev && import.meta.client) {
         const saved = localStorage.getItem('api_base')
         if (saved) {
             apiBase.value = saved
@@ -65,9 +65,9 @@ export const useApiFetch = (url, options = {}) => {
             if (import.meta.client) {
                 const token = localStorage.getItem('blog_token')
                 if (token) {
-                    options.headers = options.headers || {}
-                    // 🟢 修复：自动对齐主流 Bearer 规范（可根据后端拦截器酌情保留或删改）
-                    options.headers['Authorization'] =token
+                    const headers = new Headers(options.headers || {})
+                    headers.set('Authorization', token)
+                    options.headers = headers
                 }
             }
         },
@@ -91,6 +91,14 @@ export const useApiFetch = (url, options = {}) => {
  */
 export const $apiFetch = async (url, options = {}) => {
     const apiBase = useApiBase()
+    const isAbsoluteUrl = typeof url === 'string' && /^https?:\/\//i.test(url)
+
+    // 🛡️ 防止 SSR 递归爆炸：服务端未配置绝对 apiBase 时，禁止对相对路径（如 /api/...）发起 Nitro 内部自调用
+    // 否则会落入 [...slug].vue 触发 app.vue 再次请求，形成 2^N 无限递归导致内存飙升 OOM
+    if (import.meta.server && !isAbsoluteUrl && !apiBase.value) {
+        return null
+    }
+
     let startTime = Date.now()
 
     try {
@@ -103,30 +111,38 @@ export const $apiFetch = async (url, options = {}) => {
             }
         }
 
-        // 🟢 关键：直接基于纯净的 $fetch 运行
+        // 🟢 关键：直接基于纯净的 $fetch 运行；服务端增加默认超时避免慢请求堆积内存
         const res = await $fetch(url, {
             baseURL: apiBase.value,
+            timeout: import.meta.server ? 5000 : undefined,
             ...options,
             headers
         })
-        if (res.code === 401){
-            localStorage.removeItem('blog_token')
-            localStorage.removeItem('blog_userInfo');
-            openGlobalAuth(true)
+        if (res?.code === 401) {
+            if (import.meta.client) {
+                localStorage.removeItem('blog_token')
+                localStorage.removeItem('blog_userInfo')
+                openGlobalAuth(true)
+            }
             useIsLoginState().value = false
-            // useState('global_auth_is_logged_in', () => false)
         }
         // 记录成功 HUD 日志
         logToHUD(url, 200, startTime)
         return res
 
     } catch (err) {
-        console.log(err)
-        const status = err.response?.code || 'ERR'
+        console.error(err)
+        const status = err?.response?.status || err?.statusCode || 'ERR'
         logToHUD(url, status, startTime, err)
 
         if (status === 401) {
             console.warn('🚨 [Sa-Token 审计拦截]：当前点击操作未取得有效授权！')
+            if (import.meta.client) {
+                localStorage.removeItem('blog_token')
+                localStorage.removeItem('blog_userInfo')
+                openGlobalAuth(true)
+            }
+            useIsLoginState().value = false
         }
         // 继续抛出异常，让前端组件的 catch 块能够捕捉到（例如 429 限流）
         throw err

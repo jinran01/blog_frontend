@@ -74,6 +74,17 @@
 </template>
 
 <script setup>
+// 服务端明确返回 HTTP 404 状态码，避免 Soft 404 影响搜索引擎收录
+const event = useRequestEvent()
+if (event) {
+  setResponseStatus(event, 404, 'Not Found')
+}
+
+useSeoMeta({
+  title: "404 - 页面不存在 - Fiee's Blog",
+  robots: 'noindex, nofollow'
+})
+
 // 在 Nuxt 4 中，内置方法如 navigateTo、useRouter 均已全局自动按需注入，直接调用即可
 const goBackHistory = () => {
   if (typeof window !== 'undefined') {

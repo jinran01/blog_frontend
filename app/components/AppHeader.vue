@@ -35,7 +35,7 @@
                   ? 'text-blue-500 font-extrabold'
                   : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')
               ]"
-              @click.native="$emit('category-select', 'all')"
+              @click="$emit('category-select', 'all')"
           >首页
           </NuxtLink>
           <NuxtLink
@@ -112,7 +112,7 @@
               </span>
 
               <span class="opacity-35 flex-shrink-0">|</span>
-              <a href="https://admin.aifiee.cn" target="_blank" class="hover:underline text-[11px] flex-shrink-0" :class="[isScrolled ? 'text-blue-500 dark:text-cyan-400' : 'text-cyan-300 font-bold']">控制台</a>
+              <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="hover:underline text-[11px] flex-shrink-0" :class="[isScrolled ? 'text-blue-500 dark:text-cyan-400' : 'text-cyan-300 font-bold']">控制台</a>
               <span class="opacity-35 flex-shrink-0">|</span>
               <button @click="handleLogout" class="hover:underline text-[11px] ml-0.5 flex-shrink-0 font-bold whitespace-nowrap" :class="[isScrolled ? 'text-rose-500' : 'text-rose-400']">[ 登出 ]</button>
             </div>
@@ -198,7 +198,7 @@
               </div>
 
               <div class="grid grid-cols-2 gap-2.5 text-center text-[11px]">
-                <a href="https://admin.aifiee.cn" target="_blank" class="py-3 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm flex items-center justify-center gap-1">控制台 ↗</a>
+                <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="py-3 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm flex items-center justify-center gap-1">控制台 ↗</a>
                 <button @click="isMobileMenuExpanded = false; handleLogout()" class="py-3 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all duration-200 active:scale-[0.97]">[ 登出 ]</button>
               </div>
             </div>
@@ -281,8 +281,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { openGlobalAuth } from "~/composables/userAuth.js"
+import { sanitizeSearchHighlight } from "~/utils/sanitize.js"
+
+const router = useRouter()
 
 // 📡 搜索与弹窗专用响应式状态机
 const searchKeyword = ref('')
@@ -317,8 +320,8 @@ const executeSearchStream = async (keyword) => {
     if (res && res.code === 200 && res.data) {
       searchResults.value = res.data.map(item => ({
         ...item,
-        title: item.title,
-        content: item.content
+        title: sanitizeSearchHighlight(item.title),
+        content: sanitizeSearchHighlight(item.content)
       }))
       // keyword.value=""
       searchKeyword.value = ''
@@ -355,13 +358,27 @@ const openDirectEmptySearchModal = () => {
 
 const navigateToArticle = (id) => {
   closeSearchModal()
-  useRouter().push(`/article/${id}`)
+  router.push(`/article/${id}`)
 }
 
 const closeSearchModal = () => {
   isSearchModalOpen.value = false
   searchResults.value = []
 }
+
+const handleKeydown = (e) => {
+  if (e.key === 'Escape' && isSearchModalOpen.value) {
+    closeSearchModal()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
 
 const localDark = defineModel('dark', { type: Boolean, default: false })
 const isMobileMenuExpanded = ref(false)

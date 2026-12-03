@@ -19,9 +19,12 @@ import { consumeAuthRedirect, emitLoginSuccessRefresh, useIsLoginState } from "~
 const route = useRoute()
 
 onMounted(async () => {
-  // 1. 从当前 URL 的 Query 参数中洗出临时授权码 code
+  // 1. 从当前 URL 的 Query 参数中洗出临时授权码 code 与防 CSRF state
   const code = route.query.code
-  if (!code) {
+  const state = route.query.state
+  const expectedState = sessionStorage.getItem('oauth_state_github')
+  sessionStorage.removeItem('oauth_state_github')
+  if (!code || (expectedState && state !== expectedState)) {
     navigateTo(consumeAuthRedirect('/'))
     return
   }

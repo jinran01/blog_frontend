@@ -139,7 +139,10 @@
           </div>
 
           <div class="lg:col-span-8 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-zinc-800/60 pt-6 lg:pt-0 lg:pl-8 flex flex-col justify-between">
-            <div v-if="!isLoggedIn" class="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800 animate-matrix-fade">
+<!--            <div v-if="!isLoggedIn" class="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800 animate-matrix-fade">-->
+            <!--永远为false-->
+            <div v-if="false" class="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800 animate-matrix-fade">
+
               <span class="text-xl mb-2">🔒</span>
               <p class="text-xs font-bold text-slate-800 dark:text-zinc-300 mb-3 font-mono">[接入信道已上锁 ]</p>
               <p class="text-[11px] text-slate-400 max-w-sm mb-4 font-sans leading-normal">为了防范恶意的网络爬虫，申请接入友链节点前请先取得本站的全局通行身份牌。</p>
@@ -214,12 +217,12 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { $apiFetch } from "~/composables/useApi.js"
+import { $apiFetch, useApiBase } from "~/composables/useApi.js"
 import { openGlobalAuth, openUserProfileModal, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
 import { showToast } from "~/composables/useTost.js"
 
 // 🎯 调整四：无用状态直接蒸发，isMobileMenuExpanded 已经交由子组件内部管理
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸' })))
+const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸' }))
 const isDark = ref(false)
 
 // 🎯 调整五：暗黑中枢激活！注入全局 watch 翻转，和主页保持完全对齐
@@ -238,6 +241,11 @@ watch(isDark, (newVal) => {
 const sysConfig = useSysConfigState()
 const isLoggedIn = computed(() => useIsLoginState().value)
 
+useSeoMeta({
+  title: () => `友情链接 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
+  description: () => `${sysConfig.value.siteName || "Fiee's Blog"} 的友情链接与优秀技术博客导航。`
+})
+
 const submitLoading = ref(false)
 const friendForm = ref({ linkName: '', linkUrl: '', linkAvatar: '', email: '', linkIntro: '' })
 
@@ -246,23 +254,29 @@ const mockFriendsList = [
   { id: 2, linkName: "Spring_Armor", linkUrl: "https://github.com", linkIntro: "🛡️ 深入 JVM 底层与高并发内核， Sa-Token 骨灰级玩家。", linkAvatar: "" }
 ]
 
+const apiBase = useApiBase()
+const isFriendsFallback = ref(false)
+
 const fetchFriendsData = async () => {
+  if (import.meta.server && !apiBase.value) {
+    return { list: [], isFallback: true }
+  }
   try {
     const res = await $apiFetch('/api/v1/public/links/list')
     if (res && res.code === 200) {
-      return res.data || []
+      return { list: res.data || [], isFallback: false }
     }
   } catch (e) {
     console.warn("🚨 友链网关同步受限，启用本地沙箱缓存:")
   }
-  return mockFriendsList
+  return { list: mockFriendsList, isFallback: true }
 }
 
-const { data: initialFriendsData, pending: loading } = await useAsyncData('friends-list-data', fetchFriendsData, {
-  server: false,
-  default: () => []
+const { data: initialFriendsData, pending: loading, refresh: refreshFriends } = await useAsyncData('friends-list-data', fetchFriendsData, {
+  default: () => ({ list: [], isFallback: true })
 })
-const friendsList = computed(() => initialFriendsData.value || [])
+const friendsList = computed(() => initialFriendsData.value?.list || [])
+isFriendsFallback.value = Boolean(initialFriendsData.value?.isFallback)
 
 const submitFriendApply = async () => {
   if (!friendForm.value.linkName.trim() || !friendForm.value.linkUrl.trim() || !friendForm.value.linkAvatar.trim() || !friendForm.value.email.trim()) {
@@ -355,6 +369,9 @@ const scrollToApplySection = () => {
 onMounted(() => {
   checkLocalAuth()
   syncAuthWithStorage()
+  if (isFriendsFallback.value || friendsList.value.length === 0) {
+    refreshFriends()
+  }
 })
 </script>
 

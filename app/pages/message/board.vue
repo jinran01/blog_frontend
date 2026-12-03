@@ -14,15 +14,15 @@
       <div
           v-for="b in activeBarrages"
           :key="b.id"
-      class="absolute whitespace-nowrap px-4 py-2 rounded-full border backdrop-blur-md flex items-center space-x-2 shadow-lg text-xs min-w-0 max-w-[280px] sm:max-w-[400px] pointer-events-auto transition-[transform,background-color,border-color] duration-200"
-      :class="{ 'scale-105 z-50 cursor-pointer border-cyan-400/60 shadow-cyan-500/10': b.isHovered }"
+      class="absolute left-0 whitespace-nowrap px-4 py-2 rounded-full border backdrop-blur-md flex items-center space-x-2 shadow-lg text-xs min-w-0 max-w-[280px] sm:max-w-[400px] pointer-events-auto will-change-transform transition-[background-color,border-color] duration-200"
+      :class="{ 'z-50 cursor-pointer border-cyan-400/60 shadow-cyan-500/10': b.isHovered }"
 
       @mouseenter="b.isHovered = true"
       @mouseleave="b.isHovered = false"
 
       :style="{
       top: `${b.top}px`,
-      left: `${b.left}px`,
+      transform: `translate3d(${b.left}px, 0, 0)${b.isHovered ? ' scale(1.05)' : ''}`,
       borderColor: b.isMe ? '#06b6d4' : (b.isHovered ? '#22d3ee' : 'rgba(255,255,255,0.08)'),
       backgroundColor: b.isMe ? 'rgba(6, 182, 212, 0.15)' : (b.isHovered ? 'rgba(30, 41, 59, 0.8)' : 'rgba(10, 10, 12, 0.45)'),
       boxShadow: b.isMe ? '0 0 12px rgba(6, 182, 212, 0.2)' : 'none'
@@ -124,7 +124,7 @@ import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composable
 import {showToast} from "~/composables/useTost.js";
 
 const isLoggedIn = computed(()=> useIsLoginState().value)
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ nickname: '', avatar: '🛸'})))
+const userInfo = useState('global_auth_user_info_data', () => ({ nickname: '', avatar: '🛸'}))
 
 const ossHost = ref('https://aifiee-blog.oss-cn-beijing.aliyuncs.com')
 const submitting = ref(false)
@@ -132,6 +132,11 @@ const barrageContent = ref('')
 
 const isDark = ref(false) // 弹幕页面强制常驻深色心跳状态
 const sysConfig = useSysConfigState()
+
+useSeoMeta({
+  title: () => `留言板 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
+  description: () => `在 ${sysConfig.value.siteName || "Fiee's Blog"} 弹幕留言板留下你的足迹与想法。`
+})
 
 // 防止配置尚未就绪时的安全计算属性兜底
 const configStoreName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
@@ -217,6 +222,7 @@ const handleLogout = () => {
 // 弹幕动力学核心引擎
 // ---------------------------------------------
 let animationId = null
+let lastFrameTime = 0
 let lastMessageTime = 0
 const TRACK_COUNT = 10
 const TRACK_HEIGHT = 45
@@ -241,24 +247,32 @@ const createBarrageInstance = (author, content, avatar, isMe = false) => {
   })
 }
 
-const runBarrageEngineLoop = () => {
+const runBarrageEngineLoop = (timestamp) => {
   const now = Date.now()
+  // 按 60fps 基准归一化帧间隔，确保 60Hz/120Hz/144Hz 显示器弹幕速度一致
+  const deltaFactor = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 16.667, 3) : 1
+  lastFrameTime = timestamp
 
-  // 🎯 核心修改 1：改用 filter + forEach，原地修改属性，拒绝重新解构对象
-  activeBarrages.value = activeBarrages.value.filter(b => b.left > -500)
-
-  activeBarrages.value.forEach(b => {
+  let hasExpired = false
+  for (let i = 0; i < activeBarrages.value.length; i++) {
+    const b = activeBarrages.value[i]
     if (!b.isHovered) {
-      b.left = b.left - b.speed
+      b.left -= b.speed * deltaFactor
     }
-    // 如果 b.isHovered 为 true，left 完全不改动，保持绝对静止
-  })
+    if (b.left <= -500) {
+      hasExpired = true
+    }
+  }
 
-  // 后续生成判定维持原状
+  // 仅当有弹幕离开视口时才过滤数组，避免每帧重建数组触发多余响应式开销
+  if (hasExpired) {
+    activeBarrages.value = activeBarrages.value.filter(b => b.left > -500)
+  }
+
   if (activeBarrages.value.length < 6 && now - lastMessageTime > 1800 && serverMessages.value.length > 0) {
     const randomIndex = Math.floor(Math.random() * serverMessages.value.length)
     const item = serverMessages.value[randomIndex]
-    createBarrageInstance(item.nickname, item.content, item.avatar, item.nickname === userInfo.value.nickname, item.tag || '')
+    createBarrageInstance(item.nickname, item.content, item.avatar, item.nickname === userInfo.value.nickname)
     lastMessageTime = now
   }
   animationId = requestAnimationFrame(runBarrageEngineLoop)

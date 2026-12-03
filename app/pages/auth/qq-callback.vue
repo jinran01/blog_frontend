@@ -47,14 +47,18 @@ const authStatus = ref('INITIALIZING')
 const currentCode = ref('')
 
 onMounted(async () => {
-  // 1. 从 URL 极其精准地扒出 QQ 携带回来的 authorization code 密钥
+  // 1. 从 URL 极其精准地扒出 QQ 携带回来的 authorization code 密钥并校验防 CSRF state
   const code = route.query.code
   const state = route.query.state
+  const expectedState = sessionStorage.getItem('oauth_state_qq')
+  sessionStorage.removeItem('oauth_state_qq')
 
-  if (!code) {
+  if (!code || (expectedState && state !== expectedState)) {
     statusTitle.value = 'Auth Fault // 校验阻断'
-    statusDesc.value = '未能从当前信道中解算出有效的 OAuth 换码凭证，授权请求已被网关拒绝。'
-    authStatus.value = 'ERROR_NO_CODE'
+    statusDesc.value = !code
+      ? '未能从当前信道中解算出有效的 OAuth 换码凭证，授权请求已被网关拒绝。'
+      : '安全状态码校验不匹配（疑似跨站请求），已自动阻断本次授权。'
+    authStatus.value = !code ? 'ERROR_NO_CODE' : 'ERROR_STATE_MISMATCH'
 
     // 3秒后安全降级回弹至登录前页面
     setTimeout(() => router.push(consumeAuthRedirect('/')), 3000)

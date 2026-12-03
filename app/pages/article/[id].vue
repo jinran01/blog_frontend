@@ -315,10 +315,20 @@
                 </div>
               </div>
 
+              <div v-if="comment.replyTotal > 0 && !comment.hasLoadedReplies" class="ml-12 pt-1">
+                <button
+                    @click="loadCommentReplies(comment)"
+                    :disabled="comment.replyLoading"
+                    class="text-[11px] font-bold text-cyan-500 hover:underline px-2.5 py-1 rounded-lg bg-cyan-500/5 border border-cyan-500/15 cursor-pointer disabled:opacity-50 transition-colors">
+                  {{ comment.replyLoading ? '⚡ 正在展开回复...' : `↳ 展开 ${comment.replyTotal} 条回复` }}
+                </button>
+              </div>
+
               <div v-if="comment.hasLoadedReplies && comment.replies.length > 0"
                    class="ml-12 pt-2 space-y-3 border-l-2 border-zinc-100 dark:border-zinc-900/80 pl-4">
-                <div v-loading="comment.replyLoading" v-for="reply in comment.replies" :key="reply.id"
-                     class="flex gap-2 text-xs">
+                <div v-for="reply in comment.replies" :key="reply.id"
+                     :class="{ 'opacity-50 pointer-events-none': comment.replyLoading }"
+                     class="flex gap-2 text-xs transition-opacity">
                   <div
                       class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center border border-zinc-200 dark:border-zinc-800 text-xs flex-shrink-0 overflow-hidden">
                     <img v-if="isImgAvatar(reply.avatar)" :src="resolveUserAvatar(reply.avatar)"
@@ -563,14 +573,14 @@ import {ref, computed, onMounted, onBeforeUnmount, inject, watch, nextTick} from
 import {useRoute} from 'vue-router'
 import {MdPreview, MdCatalog} from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
-import {$apiFetch} from "~/composables/useApi"
+import {$apiFetch, useApiBase} from "~/composables/useApi"
 // 🌟 强行引入全局标准网关，斩断任何组件层级阻断，100% 实现开火弹出！
 import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
 import {showToast} from "~/composables/useTost.js";
 import {allEmojis} from "~~/assets/emojis.js";
 
 const route = useRoute()
-let articleId = route.params.id
+const articleId = computed(() => route.params.id)
 
 
 // ---------------------------------------------
@@ -584,7 +594,7 @@ const catalogScrollOffset = 104
 const catalogActiveOffset = 168
 
 const isLoggedIn = computed(()=> useIsLoginState().value)
-const userInfo = ref(useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'})))
+const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'}))
 
 const normalizeTagItem = (tag) => {
   if (typeof tag === 'string') return tag.trim()
@@ -757,7 +767,7 @@ const loadNextRootComments = async () => {
     const res = await $apiFetch('/api/v1/public/comment/root-page', {
       method: 'GET',
       query: {
-        articleId: articleId,
+        articleId: articleId.value,
         current: rootPageNum.value,
         size: rootPageSize.value
       }
@@ -781,12 +791,6 @@ const loadNextRootComments = async () => {
 
       comments.value.push(...processedRecords)
       rootPageNum.value++
-
-      processedRecords.forEach((c) => {
-        if (c.replyTotal > 0) {
-          loadCommentReplies(c)
-        }
-      })
     }
   } catch (err) {
     console.warn('流式网络链路闭锁')
@@ -846,7 +850,7 @@ const submitComment = async () => {
   try {
     const res = await $apiFetch(`/api/v1/auth/comment/launch`, {
       method: 'POST',
-      body: {articleId: Number(articleId), parentId: 0, replyCommentId: 0, content: commentContent.value.trim()}
+      body: {articleId: Number(articleId.value), parentId: 0, replyCommentId: 0, content: commentContent.value.trim()}
     })
     if (res && res.code === 200) {
       commentContent.value = ''
@@ -875,7 +879,7 @@ const submitReply = async (rootCommentId, targetRow) => {
     const res = await $apiFetch(`/api/v1/auth/comment/launch`, {
       method: 'POST',
       body: {
-        articleId: Number(articleId),
+        articleId: Number(articleId.value),
         parentId: rootCommentId,
         replyCommentId: targetRow ? targetRow.id : rootCommentId,
         content: prefix + replyContent.value.trim()
@@ -945,7 +949,7 @@ const handleLike = async () => {
     return
   }
   try {
-    const res = await $apiFetch(`/api/v1/article/like/${articleId}`, {method: 'POST'})
+    const res = await $apiFetch(`/api/v1/article/like/${articleId.value}`, {method: 'POST'})
     if (res && res.code === 200) {
       isLiked.value = res.data.isLiked;
       localLikes.value = res.data.likes;
@@ -964,7 +968,7 @@ const handleStar = async () => {
     return
   }
   try {
-    const res = await $apiFetch(`/api/v1/article/star/${articleId}`, {method: 'POST'})
+    const res = await $apiFetch(`/api/v1/article/star/${articleId.value}`, {method: 'POST'})
     if (res && res.code === 200) {
       isStarred.value = res.data.isStarred;
       localStars.value = res.data.stars;
@@ -1016,7 +1020,7 @@ const copyShareLink = async () => {
   }
 }
 
-const readingPositionKey = () => `article_reading_position_${articleId}`
+const readingPositionKey = () => `article_reading_position_${articleId.value}`
 
 const clearReadingPosition = () => {
   if (typeof window === 'undefined') return
@@ -1042,7 +1046,7 @@ const scheduleReadingResumeAutoHide = () => {
 }
 
 const saveReadingPosition = () => {
-  if (typeof window === 'undefined' || !articleId) return
+  if (typeof window === 'undefined' || !articleId.value) return
   if (scrollProgress.value >= 95) {
     clearReadingPosition()
     return
@@ -1063,7 +1067,7 @@ const scheduleSaveReadingPosition = () => {
 }
 
 const checkReadingPosition = () => {
-  if (typeof window === 'undefined' || !articleId) return
+  if (typeof window === 'undefined' || !articleId.value) return
   try {
     const raw = localStorage.getItem(readingPositionKey())
     if (!raw) return
@@ -1225,11 +1229,13 @@ const handlePreviewKeydown = (event) => {
   if (event.key === 'Escape' && imagePreviewOpen.value) closeImagePreview()
 }
 
-const transformContentToAbsolute = (content) => {
-  if (!content || !ossHost.value) return content
+const transformContentToAbsolute = (content, host = ossHost.value) => {
+  if (!content || !host) return content
+  const cleanHost = String(host).replace(/\/$/, '')
   const regex = /!\[.*?\]\(((?!http).*?)\)/g
   return content.replace(regex, (match, path) => {
-    return match.replace(path, `${ossHost.value}/${path}`)
+    const cleanPath = String(path).replace(/^\//, '')
+    return match.replace(path, `${cleanHost}/${cleanPath}`)
   })
 }
 
@@ -1243,82 +1249,160 @@ const scheduleScrollMetricsReady = () => {
   }, 260)
 }
 
+const createFallbackArticlePayload = (id) => ({
+  article: {
+    id,
+    title: '我的个人博客CtrlBlog正式上线！全栈开发踩坑全记录',
+    categoryName: '项目实战',
+    createTime: '2小时前',
+    author: 'Fiee_ctrl',
+    nickname: 'Fiee_ctrl',
+    tags: ['Spring Boot', 'Vue3', 'Redis', 'Nuxt4']
+  },
+  markdownContent: `### ✨ AI 智能摘要\n本文作者分享了全栈开发个人博客项目的历程...\n\n## 项目的技术选型\n* **后端技术栈**：Spring Boot 3 + Spring Security + Redis\n* **前端技术栈**：Nuxt 4 + Tailwind CSS + md-editor-v3`,
+  views: 0,
+  likes: 0,
+  stars: 0,
+  isLiked: false,
+  isStarred: false,
+  prevArticle: null,
+  nextArticle: null,
+  isFallback: true
+})
+
+const loadArticlePayload = async (id) => {
+  // 1. 优先复用全局配置中的 OSS 域名，不存在时再补拉
+  let currentOssHost = sysConfig.value.ossHost
+  if (!currentOssHost) {
+    const hostRes = await $apiFetch('/api/v1/public/system/oss-host').catch(() => null)
+    if (hostRes && hostRes.code === 200 && hostRes.data?.host) {
+      currentOssHost = String(hostRes.data.host).replace(/\/$/, '')
+      sysConfig.value.ossHost = currentOssHost
+    }
+  }
+
+  // 2. 获取文章详情
+  const detailRes = await $apiFetch(`/api/v1/public/article/detail/${id}`)
+  if (detailRes && detailRes.code === 200 && detailRes.data) {
+    const data = {
+      ...detailRes.data,
+      author: detailRes.data.username
+    }
+    const contentPath = data.content
+    const isAbsolutePath = contentPath && (contentPath.startsWith('http://') || contentPath.startsWith('https://'))
+    const isMdFile = contentPath && (contentPath.endsWith('.md') || contentPath.includes('.md?') || isAbsolutePath)
+
+    let contentText = contentPath || '该文章暂无内容。'
+    if (isMdFile) {
+      let fetchUrl = ''
+      if (isAbsolutePath) {
+        fetchUrl = contentPath
+      } else if (currentOssHost && contentPath) {
+        const cleanHost = currentOssHost.replace(/\/$/, '')
+        const cleanPath = contentPath.replace(/^\//, '')
+        fetchUrl = `${cleanHost}/${cleanPath}`
+      }
+
+      if (fetchUrl) {
+        try {
+          const rawText = await $fetch(fetchUrl, {
+            responseType: 'text',
+            timeout: import.meta.server ? 5000 : undefined
+          })
+          contentText = transformContentToAbsolute(rawText, currentOssHost)
+        } catch (fetchErr) {
+          console.error('Fetch markdown content failed:', fetchErr)
+          contentText = '## ❌ 读取失败\n内容拉取异常，可能是跨域资源共享（CORS）被拦截或网络波动。'
+        }
+      }
+    }
+
+    return {
+      article: data,
+      markdownContent: contentText,
+      views: data.views || 0,
+      likes: data.likes || 0,
+      stars: data.stars || 0,
+      isLiked: data.isLiked || false,
+      isStarred: data.isStarred || false,
+      prevArticle: data.adjacentArticle?.prev || null,
+      nextArticle: data.adjacentArticle?.next || null,
+      isFallback: false
+    }
+  }
+  return null
+}
+
+const isArticleFallback = ref(false)
+
+const applyArticlePayload = (payload) => {
+  if (!payload) return
+  article.value = payload.article
+  markdownContent.value = payload.markdownContent
+  localViews.value = payload.views
+  localLikes.value = payload.likes
+  localStars.value = payload.stars
+  isLiked.value = payload.isLiked
+  isStarred.value = payload.isStarred
+  prevArticle.value = payload.prevArticle
+  nextArticle.value = payload.nextArticle
+  isArticleFallback.value = Boolean(payload.isFallback)
+}
+
+// SSR 阶段仅在配置了 apiBase 时直出文章详情与 Markdown 正文，避免无 apiBase 时自调用或闪烁占位数据
+const apiBase = useApiBase()
+const { data: ssrArticleData } = await useAsyncData(
+  `article-detail-${route.params.id}`,
+  async () => {
+    if (import.meta.server && !apiBase.value) {
+      return null
+    }
+    try {
+      return await loadArticlePayload(articleId.value)
+    } catch (err) {
+      console.warn('SSR 文章详情拉取降级:', err?.message || err)
+      return null
+    }
+  }
+)
+
+if (ssrArticleData.value) {
+  applyArticlePayload(ssrArticleData.value)
+  loading.value = false
+}
+
+// 动态注入每篇文章的 SEO 元信息（标题、描述、关键词、OpenGraph）
+const articleCoverUrl = computed(() => {
+  const cover = article.value?.coverUrl
+  if (!cover) return undefined
+  if (cover.startsWith('http')) return cover
+  return ossHost.value ? `${String(ossHost.value).replace(/\/$/, '')}/${cover.replace(/^\//, '')}` : undefined
+})
+
+useSeoMeta({
+  title: () => article.value?.title
+    ? `${article.value.title} - ${sysConfig.value.siteName || "Fiee's Blog"}`
+    : (sysConfig.value.siteName || "Fiee's Blog"),
+  description: () => articleSummary.value || plainMarkdownText.value.slice(0, 150) || `${sysConfig.value.siteName || "Fiee's Blog"} 技术文章详情`,
+  keywords: () => [article.value?.categoryName, ...articleTags.value].filter(Boolean).join(','),
+  ogTitle: () => article.value?.title || sysConfig.value.siteName || "Fiee's Blog",
+  ogDescription: () => articleSummary.value || plainMarkdownText.value.slice(0, 150) || '',
+  ogType: 'article',
+  ogImage: () => articleCoverUrl.value
+})
+
 const fetchArticleDetail = async () => {
   loading.value = true
   isScrollMetricsReady.value = false
   scrollProgress.value = 0
   try {
-    // 1. 获取 OSS 域名
-    const hostRes = await $apiFetch(`/api/v1/public/system/oss-host`).catch(() => null)
-    if (hostRes && hostRes.code === 200) {
-      ossHost.value = hostRes.data?.host || 'https://aifiee-blog.oss-cn-beijing.aliyuncs.com/'
-    }
-
-    // 2. 获取文章详情
-    const detailRes = await $apiFetch(`/api/v1/public/article/detail/${articleId}`)
-    if (detailRes && detailRes.code === 200 && detailRes.data) {
-      article.value = detailRes.data
-      localViews.value = detailRes.data.views || 0
-      localLikes.value = detailRes.data.likes || 0
-      localStars.value = detailRes.data.stars || 0
-      isLiked.value = detailRes.data.isLiked || false
-      isStarred.value = detailRes.data.isStarred || false
-      article.value.author = detailRes.data.username
-      prevArticle.value = detailRes.data.adjacentArticle?.prev || null
-      nextArticle.value = detailRes.data.adjacentArticle?.next || null
-
-      const contentPath = detailRes.data.content
-
-      // === 核心修复逻辑：智能识别与安全请求 ===
-
-      // 判断 contentPath 是否已经是完整的绝对 URL (如 http:// 或 https:// 开头)
-      const isAbsolutePath = contentPath && (contentPath.startsWith('http://') || contentPath.startsWith('https://'))
-
-      // 只要是绝对路径，或者相对路径以 .md 结尾（兼容带参数的 .md?xxx），都判定为 Markdown 文件
-      const isMdFile = contentPath && (contentPath.endsWith('.md') || contentPath.includes('.md?') || isAbsolutePath)
-
-      if (isMdFile) {
-        // 动态计算请求地址：如果是绝对路径直接用它；否则，规范拼接 ossHost
-        let fetchUrl = ''
-        if (isAbsolutePath) {
-          fetchUrl = contentPath
-        } else {
-          if (!ossHost.value || !contentPath) return // 安全守卫
-          // 移除 host 末尾和 path 开头的斜杠，用单斜杠拼接，避免出现 `//` 导致解析异常
-          const cleanHost = ossHost.value.replace(/\/$/, '')
-          const cleanPath = contentPath.replace(/^\//, '')
-          fetchUrl = `${cleanHost}/${cleanPath}`
-        }
-
-        try {
-          // 发起正文拉取
-          const response = await fetch(fetchUrl)
-          if (response.ok) {
-            const rawText = await response.text()
-            markdownContent.value = transformContentToAbsolute(rawText)
-          } else {
-            markdownContent.value = '## 🔌 信号阻断\n云端 Markdown 物理正文拉取异常，请检查网关。'
-          }
-        } catch (fetchErr) {
-          console.error('Fetch markdown content failed:', fetchErr)
-          markdownContent.value = '## ❌ 读取失败\n内容拉取异常，可能是跨域资源共享（CORS）被拦截或网络波动。'
-        }
-      } else {
-        // 非 Markdown 文件，直接渲染普通文本内容
-        markdownContent.value = contentPath || '该文章暂无内容。'
-      }
+    const payload = await loadArticlePayload(articleId.value)
+    if (payload) {
+      applyArticlePayload(payload)
     }
   } catch (err) {
     console.warn('后端接口连接受限，激活离线降级演示...', err)
-    article.value = {
-      id: articleId,
-      title: '我的个人博客CtrlBlog正式上线！全栈开发踩坑全记录',
-      categoryName: '项目实战',
-      createTime: '2小时前',
-      author: 'Fiee_ctrl',
-      tags: ['Spring Boot', 'Vue3', 'Redis', 'Nuxt4']
-    }
-    markdownContent.value = `### ✨ AI 智能摘要\n本文作者分享了全栈开发个人博客项目的历程...\n\n## 项目的技术选型\n* **后端技术栈**：Spring Boot 3 + Spring Security + Redis\n* **前端技术栈**：Nuxt 4 + Tailwind CSS + md-editor-v3`
+    applyArticlePayload(createFallbackArticlePayload(articleId.value))
   } finally {
     loading.value = false
     nextTick(scheduleScrollMetricsReady)
@@ -1401,7 +1485,14 @@ onMounted( () => {
   }
   checkAuthStatus()
   syncAuthWithStorage()
-  fetchArticleDetail()
+  // 若 SSR 阶段未能直连后端或登录态需要刷新点赞/收藏状态，则在客户端补拉一次
+  if (isArticleFallback.value || !article.value || isLoggedIn.value) {
+    fetchArticleDetail()
+  } else {
+    enhanceArticleImages()
+    scheduleScrollMetricsReady()
+    scheduleReadingPositionCheck()
+  }
   loadNextRootComments()
   setupScrollSensor()
   checkSiteStatus()

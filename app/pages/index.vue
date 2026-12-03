@@ -32,11 +32,11 @@
         <div
             class="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/40 to-slate-50 dark:to-zinc-950 transition-colors duration-500"></div>
         <div class="absolute inset-0 grid-layer opacity-25 dark:opacity-35"></div>
-<!--        <div-->
-<!--            class="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>-->
-<!--        <div-->
-<!--            class="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse"-->
-<!--            style="animation-delay: -3s;"></div>-->
+        <!--        <div-->
+        <!--            class="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>-->
+        <!--        <div-->
+        <!--            class="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse"-->
+        <!--            style="animation-delay: -3s;"></div>-->
         <div class="hidden md:block absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-500/10 dark:bg-blue-600/5 blur-[120px] animate-pulse"></div>
         <div class="hidden md:block absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[100px] animate-pulse" style="animation-delay: -3s;"></div>
       </div>
@@ -536,7 +536,7 @@
           @timeupdate="onAudioTimeUpdate"
           @loadedmetadata="onAudioMetadataLoaded"
           @ended="handleNextTrack"
-          preload="auto"
+          preload="none"
       ></audio>
     </div>
 
@@ -703,7 +703,7 @@
 </template>
 
 <script setup>
-import {ref, computed, onMounted, onBeforeUnmount, inject, nextTick} from 'vue'
+import {ref, computed, onMounted, onBeforeUnmount, inject, nextTick, watch} from 'vue'
 import {$apiFetch} from "~/composables/useApi.js"
 import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
 import {showToast} from "~/composables/useTost.js";
@@ -715,7 +715,7 @@ const isMobileMenuExpanded = ref(false)
 // 存储最终展示的打字机文字
 const typedText = ref('')
 
-const userInfo = ref(useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'})))
+const userInfo = useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'}))
 const isDark = ref(false)
 const activeCategory = ref('all')
 const activeTag = ref('')
@@ -764,6 +764,10 @@ const showGithub = () => {
 }
 
 let wsInstance = null
+let wsReconnectTimer = null
+let wsReconnectAttempts = 0
+let isUnmounted = false
+let typeWriterTimer = null
 let mediaRecorder = null
 let audioChunks = []
 let recordStartTime = 0
@@ -780,15 +784,20 @@ const handleClickOutside = (event) => {
 }
 // 1. 打字机动画核心算法
 const typeWriter = (text, speed = 100) => {
+  if (typeWriterTimer) {
+    clearInterval(typeWriterTimer)
+    typeWriterTimer = null
+  }
   let index = 0
   typedText.value = '' // 先清空
 
-  const timer = setInterval(() => {
+  typeWriterTimer = setInterval(() => {
     if (index < text.length) {
       typedText.value += text.charAt(index)
       index++
     } else {
-      clearInterval(timer) // 打印完毕，清除定时器
+      clearInterval(typeWriterTimer) // 打印完毕，清除定时器
+      typeWriterTimer = null
     }
   }, speed) // speed 控制打字速度，单位毫秒（默认100ms一个字）
 }
@@ -814,6 +823,7 @@ const fetchHitokoto = async () => {
 const toggleChatPanel = async () => {
   isChatExpanded.value = !isChatExpanded.value
   if (isChatExpanded.value) {
+    connectWebSocket()
     try {
       const res = await $apiFetch('/api/v1/chat/history')
       if (res && res.code === 200) {
@@ -832,11 +842,22 @@ const toggleChatPanel = async () => {
 }
 const config = useRuntimeConfig()
 const connectWebSocket = () => {
-  //上线修改这里
-  // const wsUrl = "ws://localhost:8080/api/v1/chat"
+  if (isUnmounted) return
   const wsUrl = config.public.wssUrl
-  wsInstance = new WebSocket(wsUrl)
-  wsInstance.onmessage = (event) => {
+  if (!wsUrl) return
+  if (wsInstance && (wsInstance.readyState === WebSocket.OPEN || wsInstance.readyState === WebSocket.CONNECTING)) {
+    return
+  }
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer)
+    wsReconnectTimer = null
+  }
+  const socket = new WebSocket(wsUrl)
+  wsInstance = socket
+  socket.onopen = () => {
+    wsReconnectAttempts = 0
+  }
+  socket.onmessage = (event) => {
     try {
       const dataPayload = JSON.parse(event.data)
       chatMessages.value.push(dataPayload)
@@ -848,9 +869,12 @@ const connectWebSocket = () => {
       console.error('弹幕解析错误')
     }
   }
-  wsInstance.onclose = () => {
-    console.warn('⚠️ 聊天室信道断开，3秒后自动尝试重连重连...')
-    setTimeout(connectWebSocket, 3000)
+  socket.onclose = () => {
+    if (isUnmounted || wsInstance !== socket) return
+    const delay = Math.min(3000 * Math.pow(2, wsReconnectAttempts), 30000)
+    wsReconnectAttempts++
+    console.warn(`⚠️ 聊天室信道断开，${Math.round(delay / 1000)}秒后尝试重连...`)
+    wsReconnectTimer = setTimeout(connectWebSocket, delay)
   }
 }
 
@@ -1091,6 +1115,7 @@ const handleProgressSeek = (e) => {
 }
 
 const handleNextTrack = () => {
+  if (!playlist.value.length) return
   currentTrackIndex.value = (currentTrackIndex.value + 1) % playlist.value.length
   isAudioPlaying.value = false
   nextTick(() => {
@@ -1102,6 +1127,7 @@ const handleNextTrack = () => {
 }
 
 const handlePrevTrack = () => {
+  if (!playlist.value.length) return
   currentTrackIndex.value = (currentTrackIndex.value - 1 + playlist.value.length) % playlist.value.length
   isAudioPlaying.value = false
   nextTick(() => {
@@ -1264,18 +1290,28 @@ const loadNextArticlesPage = async () => {
       }
     })
     if (res && res.code === 200 && res.data) {
-      const records = normalizeArticleRecords(res.data.records)
-      if (records.length < pageSize.value) hasMoreArticles.value = false
+      const rawRecords = res.data.records || res.data.list || (Array.isArray(res.data) ? res.data : [])
+      const records = normalizeArticleRecords(rawRecords)
+      if (records.length < pageSize.value) {
+        hasMoreArticles.value = false
+      }
       articleRecords.value.push(...records)
       mergeDiscoveredTags(records)
-      totalArticlesCount.value = res.data.total || 0
+      totalArticlesCount.value = res.data.total ?? totalArticlesCount.value
       pageNum.value++
+
+      if (totalArticlesCount.value > 0 && articleRecords.value.length >= totalArticlesCount.value) {
+        hasMoreArticles.value = false
+      }
     }
   } catch (e) {
     isOfflineMode.value = true
     hasMoreArticles.value = false
   } finally {
     pendingArticles.value = false
+    nextTick(() => {
+      setupArticleScrollSensor()
+    })
   }
 }
 
@@ -1343,11 +1379,25 @@ const loadTags = async () => {
   }
 }
 
+let articleObserver = null
+const setupArticleScrollSensor = () => {
+  nextTick(() => {
+    const sensorEl = document.getElementById('article-scroll-sensor')
+    if (!sensorEl) return
+    if (articleObserver) {
+      articleObserver.disconnect()
+    }
+    articleObserver = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMoreArticles.value && !pendingArticles.value && !isOfflineMode.value) {
+        loadNextArticlesPage()
+      }
+    }, {rootMargin: '200px'})
+    articleObserver.observe(sensorEl)
+  })
+}
+
 const resetArticleObserver = () => {
-  if (articleObserver && document.getElementById('article-scroll-sensor')) {
-    articleObserver.disconnect()
-    articleObserver.observe(document.getElementById('article-scroll-sensor'))
-  }
+  setupArticleScrollSensor()
 }
 
 const handleCategorySelect = async (categoryName) => {
@@ -1396,20 +1446,6 @@ const scrollToContent = () => {
   document.getElementById('main-content')?.scrollIntoView({behavior: 'smooth'})
 }
 
-let articleObserver = null
-const setupArticleScrollSensor = () => {
-  nextTick(() => {
-    const sensorEl = document.getElementById('article-scroll-sensor')
-    if (!sensorEl) return
-    articleObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMoreArticles.value && !pendingArticles.value && !isOfflineMode.value) {
-        loadNextArticlesPage()
-      }
-    }, {rootMargin: '120px'})
-    articleObserver.observe(sensorEl)
-  })
-}
-
 const runTimeStr = ref('00天 00时 00分 00秒')
 let runTimer = null
 const handleWindowScroll = () => {
@@ -1433,6 +1469,12 @@ const ossHost = computed(() => sysConfig.value.ossHost)
 const createSiteTime = computed(() => sysConfig.value.createSiteTime)
 const noticeContent = computed(() => sysConfig.value.noticeContent)
 const siteName = computed(() => sysConfig.value.siteName)
+
+useSeoMeta({
+  title: () => siteName.value || "Fiee's Blog",
+  ogTitle: () => siteName.value || "Fiee's Blog",
+  ogType: 'website'
+})
 const siteLogo = computed(() => sysConfig.value.siteLogo)
 const homeBackgroundImage = computed(() => sysConfig.value.homeBackgroundImage)
 const masterWechat = computed(() => sysConfig.value.masterWechat)
@@ -1455,7 +1497,8 @@ watch(isDark, (newVal) => {
     }
   }
 }, {immediate: false}) // 监听翻转
-onMounted( () => {
+
+onMounted(() => {
   checkLocalAuth()
   calculateSystemRunTime()
   syncAuthWithStorage()
@@ -1479,19 +1522,34 @@ onMounted( () => {
   }
   if (categoriesList.value.length === 0) loadCategories()
   if (tagsList.value.length === 0) loadTags()
-  if (articleRecords.value.length === 0) loadNextArticlesPage()
-  setupArticleScrollSensor()
-  connectWebSocket()
+  if (articleRecords.value.length === 0) {
+    loadNextArticlesPage()
+  } else {
+    setupArticleScrollSensor()
+  }
   document.addEventListener('click', handleClickOutside)
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   if (runTimer) {
     clearInterval(runTimer)
     runTimer = null
   }
+  if (typeWriterTimer) {
+    clearInterval(typeWriterTimer)
+    typeWriterTimer = null
+  }
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer)
+    wsReconnectTimer = null
+  }
   if (articleObserver) articleObserver.disconnect()
-  if (wsInstance) wsInstance.close()
+  if (wsInstance) {
+    wsInstance.onclose = null
+    wsInstance.close()
+    wsInstance = null
+  }
   // 别忘了在组件卸载时移除全局监听，防止内存泄漏
   window.removeEventListener('scroll', handleWindowScroll)
   document.removeEventListener('click', handleClickOutside)

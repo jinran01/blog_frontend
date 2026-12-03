@@ -17,7 +17,7 @@ const isSafeAuthRedirect = (path) => {
 }
 
 export const saveAuthRedirect = (path) => {
-    if (!process.client) return
+    if (!import.meta.client) return
     const target = path || `${window.location.pathname}${window.location.search}${window.location.hash}`
     if (isSafeAuthRedirect(target)) {
         localStorage.setItem(AUTH_REDIRECT_STORAGE_KEY, target)
@@ -25,7 +25,7 @@ export const saveAuthRedirect = (path) => {
 }
 
 export const consumeAuthRedirect = (fallback = '/') => {
-    if (!process.client) return fallback
+    if (!import.meta.client) return fallback
     const target = localStorage.getItem(AUTH_REDIRECT_STORAGE_KEY)
     localStorage.removeItem(AUTH_REDIRECT_STORAGE_KEY)
     return isSafeAuthRedirect(target) ? target : fallback
@@ -34,7 +34,7 @@ export const consumeAuthRedirect = (fallback = '/') => {
 // 🌟 核心新增：客户端主动复水探测中枢
 // 这个方法负责安全地去浏览器缓存里扒出令牌，并瞬间逆转上面状态机的状态！
 export const syncAuthWithStorage = () => {
-    if (process.client) {
+    if (import.meta.client) {
         const token = localStorage.getItem('blog_token')
         const user = localStorage.getItem('blog_userInfo')
         Cookies.remove("Authorization")
@@ -52,11 +52,12 @@ export const openGlobalAuth = (toLogin = true) => {
 // 🚀 建立全网唯一的无刷新数据复水回调容器
 const refreshCallbacks = new Set()
 
-// 🟢 提供给首页或后代页面注册自己刷新逻辑的钩子
+// 🟢 提供给首页或后代页面注册自己刷新逻辑的钩子（仅客户端注册，避免 SSR 模块级单例跨请求污染）
 export const onGlobalLoginSuccess = (callback) => {
+    if (!import.meta.client) return
     if (typeof callback === 'function') {
         refreshCallbacks.add(callback)
-        // 🛡️ 组件卸载时自动移除，防止多页面切换产生内存死锁
+        // 🛡️ 组件卸载时自动移除，防止多页面切换产生内存泄漏
         onBeforeUnmount(() => {
             refreshCallbacks.delete(callback)
         })
@@ -65,6 +66,7 @@ export const onGlobalLoginSuccess = (callback) => {
 
 // 🛰️ 提供给登录弹窗成功登录时，一键轰击执行所有注册的代码
 export const emitLoginSuccessRefresh = () => {
+    if (!import.meta.client) return
     refreshCallbacks.forEach(cb => {
         try { cb() } catch (e) { console.error("🚨 刷新流挂起:", e.message) }
     })

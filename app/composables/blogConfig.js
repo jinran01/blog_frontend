@@ -8,7 +8,7 @@
 // export const useShowChatWidgetState = ()=>useState('global_show_chat_Widget_config', () => '')
 // export const useHomeBackgroundImageState = ()=>useState('global_home_background_image_config', () => '')
 
-import {$apiFetch} from "~/composables/useApi.js";
+import { $apiFetch, useApiBase } from "~/composables/useApi.js";
 
 // 🚀 1. 将所有变量降维打击，内聚成唯一一个全局对象状态
 export const useSysConfigState = () => useState('global_sys_config', () => ({
@@ -28,43 +28,62 @@ export const useSysConfigState = () => useState('global_sys_config', () => ({
     icpRecord:''
 }))
 
+const parseSafeTimestamp = (dateStr) => {
+    if (!dateStr) return ''
+    const normalized = typeof dateStr === 'string' ? dateStr.trim().replace(' ', 'T') : dateStr
+    const ts = new Date(normalized).getTime()
+    return Number.isNaN(ts) ? '' : ts
+}
+
 export const loadSystemConfig = async () => {
+    // 服务端未配置 apiBase 时直接跳过，避免无意义的 SSR 空请求，交由客户端挂载后拉取
+    if (import.meta.server && !useApiBase().value) return
+
     try {
         // 先拿到全局配置对象的响应式指针引用
         const config = useSysConfigState()
 
-        // A. 抓取原有的 OSS 域名
-        const res = await $apiFetch('/api/v1/public/system/oss-host')
-        if (res && res.code === 200) {
-            config.value.ossHost = res.data?.host || ''
+        // 并行拉取 OSS 域名与全局配置 K-V 字典，消除串行瀑布流延迟
+        const [ossResult, configResult] = await Promise.allSettled([
+            $apiFetch('/api/v1/public/system/oss-host'),
+            $apiFetch('/api/v1/public/config/all')
+        ])
+
+        const res = ossResult.status === 'fulfilled' ? ossResult.value : null
+        const configRes = configResult.status === 'fulfilled' ? configResult.value : null
+
+        const nextConfig = { ...config.value }
+
+        if (res && res.code === 200 && res.data?.host) {
+            nextConfig.ossHost = String(res.data.host).replace(/\/$/, '')
         }
 
-        // B. 异步流拉取全局配置 K-V 字典
-        const configRes = await $apiFetch('/api/v1/public/config/all')
         if (configRes && configRes.code === 200 && configRes.data) {
-            localStorage.setItem("config", JSON.stringify(configRes.data))
-
-            // 🎯 极客优化：直接使用 Object.assign 或 展开运算符 将后端返回的对象静默揉入状态机
-            config.value = {
-                ...config.value, // 保留原有的值（如上面刚拿到的 ossHost）
-                allowRegister: configRes.data.allowRegister,
-                siteStatus: configRes.data.siteStatus,
-                showChatWidget: configRes.data.showChatWidget,
-                siteName: configRes.data.siteName,
-                noticeContent: configRes.data.noticeContent,
-                homeBackgroundImage: configRes.data.homeBackgroundImage,
-                siteLogo: configRes.data.siteLogo,
-                masterWechat:configRes.data.masterWechat,
-                masterQQ:configRes.data.masterQQ,
-                masterGithub:configRes.data.masterGithub,
-                //备案
-                icpRecord:configRes.data.icpRecord,
-                //评论需否需要审核
-                isAuditComment:configRes.data.isAuditComment,
-                // 自动解算站点稳定运行时间戳
-                createSiteTime: configRes.data.createSiteTime ? new Date(configRes.data.createSiteTime).getTime() : ''
+            if (import.meta.client) {
+                localStorage.setItem("config", JSON.stringify(configRes.data))
             }
+
+            Object.assign(nextConfig, {
+                allowRegister: configRes.data.allowRegister ?? nextConfig.allowRegister,
+                siteStatus: configRes.data.siteStatus ?? nextConfig.siteStatus,
+                showChatWidget: configRes.data.showChatWidget ?? nextConfig.showChatWidget,
+                siteName: configRes.data.siteName || nextConfig.siteName,
+                noticeContent: configRes.data.noticeContent || nextConfig.noticeContent,
+                homeBackgroundImage: configRes.data.homeBackgroundImage ?? nextConfig.homeBackgroundImage,
+                siteLogo: configRes.data.siteLogo ?? nextConfig.siteLogo,
+                masterWechat: configRes.data.masterWechat ?? nextConfig.masterWechat,
+                masterQQ: configRes.data.masterQQ ?? nextConfig.masterQQ,
+                masterGithub: configRes.data.masterGithub ?? nextConfig.masterGithub,
+                // 备案
+                icpRecord: configRes.data.icpRecord ?? nextConfig.icpRecord,
+                // 评论是否需要审核
+                isAuditComment: configRes.data.isAuditComment ?? nextConfig.isAuditComment,
+                // 兼容 Safari/iOS 的站点稳定运行时间戳解析
+                createSiteTime: parseSafeTimestamp(configRes.data.createSiteTime)
+            })
         }
+
+        config.value = nextConfig
     } catch (e) {
         console.error("🚨 全局参数同步降级失败:", e.message)
     }

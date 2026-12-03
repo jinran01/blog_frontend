@@ -196,7 +196,7 @@ import { openGlobalAuth, syncAuthWithStorage, useIsLoginState } from "~/composab
 import { showToast } from "~/composables/useTost.js"
 
 // 🎯 调整四：无用状态直接抹去，抽屉栏的管理权已打包上交组件内部层级管理
-const userInfo = ref(useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'})))
+const userInfo = useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'}))
 const isDark = ref(false)
 
 // 🎯 调整五：暗黑中枢合拢！注入全局拦截，保持皮肤完全在同一个线圈频段
@@ -224,6 +224,11 @@ const isArchiveFallback = ref(false)
 
 const sysConfig = useSysConfigState()
 const isLoggedIn = computed(() => useIsLoginState().value)
+
+useSeoMeta({
+  title: () => `文章归档 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
+  description: () => `浏览 ${sysConfig.value.siteName || "Fiee's Blog"} 按年月整理的全部技术文章时间线归档。`
+})
 
 const fetchArchivePage = async (current = 1) => {
   const res = await $apiFetch('/api/v1/public/article/page', {
@@ -412,7 +417,9 @@ const getArchiveDatePart = (dateStr, part) => {
 }
 
 const getArchiveTimestamp = (dateStr) => {
-  const timestamp = new Date(dateStr || 0).getTime()
+  if (!dateStr) return 0
+  const normalized = typeof dateStr === 'string' ? dateStr.trim().replace(' ', 'T') : dateStr
+  const timestamp = new Date(normalized).getTime()
   return Number.isNaN(timestamp) ? 0 : timestamp
 }
 

@@ -11,10 +11,24 @@
 </template>
 
 <script setup>
-import {  onMounted } from 'vue'
-import { loadSystemConfig } from './composables/blogConfig.js'
+import { onMounted } from 'vue'
+import { loadSystemConfig, useSysConfigState } from './composables/blogConfig.js'
+import { useApiBase } from './composables/useApi.js'
+
+const route = useRoute()
+const sysConfig = useSysConfigState()
+const apiBase = useApiBase()
+
+// 仅当服务端配置了有效 apiBase 且当前非 /api/ 误命中路径时，才在 SSR 阶段预加载配置
+if (import.meta.server && apiBase.value && !route.path.startsWith('/api/')) {
+  await callOnce('global-system-config', loadSystemConfig)
+}
+
+// 客户端挂载时若尚未拉取到配置（例如生产通过 Nginx 代理相对路径 /api），再由浏览器拉取
 onMounted(() => {
-  loadSystemConfig()
+  if (!sysConfig.value.ossHost && !sysConfig.value.siteLogo) {
+    loadSystemConfig()
+  }
 })
 </script>
 

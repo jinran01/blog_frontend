@@ -1,12 +1,14 @@
 export default defineNuxtConfig({
+    compatibilityDate: '2025-07-15',
     runtimeConfig: {
         public: {
-            apiBase: process.env.NUXT_PUBLIC_API_BASE,
-            wssUrl: process.env.WSS_URL,
-            githubId: process.env.GITHUB_ID,
-            githubRedirectUri: process.env.GITHUB_REDIRECT_URI,
-            qqId: process.env.QQ_ID,
-            qqRedirectUri: process.env.QQ_REDIRECT_URI,
+            siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://www.aifiee.cn',
+            apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
+            wssUrl: process.env.NUXT_PUBLIC_WSS_URL || process.env.WSS_URL || '',
+            githubId: process.env.NUXT_PUBLIC_GITHUB_ID || process.env.GITHUB_ID || '',
+            githubRedirectUri: process.env.NUXT_PUBLIC_GITHUB_REDIRECT_URI || process.env.GITHUB_REDIRECT_URI || '',
+            qqId: process.env.NUXT_PUBLIC_QQ_ID || process.env.QQ_ID || '',
+            qqRedirectUri: process.env.NUXT_PUBLIC_QQ_REDIRECT_URI || process.env.QQ_REDIRECT_URI || '',
         }
     },
     modules: [
@@ -41,7 +43,7 @@ export default defineNuxtConfig({
                 // 🎯 3. 全局核心描述线槽（Description）：高度总结站点信息，建议控制在 80~120 字以内
                 {
                     name: 'description',
-                    content: '基于 Spring Boot 3 & Nuxt 4 极客架构的自研技术博客站，高性能缓存及消息队列异步消峰加持，深度记录后端架构、分布式微服务、大前端开发及极客氛围氛围音乐技术实战。'
+                    content: '基于 Spring Boot 3 & Nuxt 4 极客架构的自研技术博客站，高性能缓存及消息队列异步消峰加持，深度记录后端架构、分布式微服务、大前端开发及极客氛围音乐技术实战。'
                 }
             ]
         }

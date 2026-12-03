@@ -212,10 +212,12 @@ const sendEmailCode = async () => {
       showToast('🚀 验证码已成功发送！请前往您的邮箱查收。', 'success')
       hasSentCode.value = true
       countdown.value = 60
+      if (timerId) clearInterval(timerId)
       timerId = setInterval(() => {
         countdown.value--
         if (countdown.value <= 0) {
           clearInterval(timerId)
+          timerId = null
         }
       }, 1000)
     } else {
@@ -258,7 +260,8 @@ const submitProfileUpdate = async () => {
 
     if (res && res.code === 200) {
       showToast('🎉 个人资料修改成功！验证通过。', 'success')
-      const updatedUser = { ...globalUserInfo.value, ...profileForm.value }
+      const { emailCode: _ignored, ...safeProfileFields } = profileForm.value
+      const updatedUser = { ...globalUserInfo.value, ...safeProfileFields }
       localStorage.setItem('blog_userInfo', JSON.stringify(updatedUser))
       globalUserInfo.value = updatedUser
       showProfileModal.value = false
@@ -272,9 +275,21 @@ const submitProfileUpdate = async () => {
   }
 }
 
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024 // 2MB
+
 const handleAvatarUpload = async (e) => {
   const file = e.target.files?.[0]
   if (!file) return
+  if (!file.type || !file.type.startsWith('image/')) {
+    showToast('⚠️ 仅支持上传图片格式文件（JPG/PNG/WEBP/GIF）', 'warning')
+    e.target.value = ''
+    return
+  }
+  if (file.size > MAX_AVATAR_SIZE) {
+    showToast('⚠️ 头像图片大小不能超过 2MB', 'warning')
+    e.target.value = ''
+    return
+  }
   try {
     submitLoading.value = true
     const policyRes = await $apiFetch('/api/v1/sys/oss/signature', {
@@ -290,7 +305,7 @@ const handleAvatarUpload = async (e) => {
         ossFormData.append(key, params[key])
       })
 
-      const ext = file.name.substring(file.name.lastIndexOf('.'))
+      const ext = file.name.includes('.') ? file.name.substring(file.name.lastIndexOf('.')) : '.png'
       const finalFilename = `avatar_${Date.now()}${ext}`
       const finalKey = params.dir + finalFilename
 
@@ -309,6 +324,7 @@ const handleAvatarUpload = async (e) => {
     console.error(err)
   } finally {
     submitLoading.value = false
+    e.target.value = ''
   }
 }
 
