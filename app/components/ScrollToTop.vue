@@ -11,7 +11,7 @@
           class="w-10 h-10 rounded-xl bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 shadow-lg hover:shadow-purple-500/10 hover:border-purple-500 dark:hover:border-purple-400 flex items-center justify-center transition-all duration-300 group hover:scale-105 cursor-pointer"
           title="返回顶部"
       >
-        <span class="text-sm font-bold transition-transform duration-300 group-hover:-translate-y-0.5">Top</span>
+        <span class="text-xs font-bold transition-transform duration-300 group-hover:-translate-y-0.5">Top</span>
       </button>
     </div>
   </Transition>

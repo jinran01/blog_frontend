@@ -3,19 +3,7 @@
   <div
       class="min-h-screen bg-slate-50 dark:bg-[#030408] text-slate-900 dark:text-zinc-100 font-mono flex flex-col justify-between transition-colors duration-500 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]">
 
-    <!-- 🎯 调整二：直接注入标准 AppHeader 网关，原地平替原本 100 行繁杂的硬编码段落 -->
-    <AppHeader
-        v-model:dark="isDark"
-        :is-scrolled="true"
-        :is-logged-in="isLoggedIn"
-        :user-info="userInfo"
-        active-category="none"
-        :site-name="sysConfig.siteName"
-        :site-logo="sysConfig.siteLogo"
-        :get-absolute-url="getAbsoluteUrl"
-        :handle-logout="handleLogout"
-        :open-user-profile-modal="openUserProfileModal"
-    />
+    <AppHeader />
 
     <!-- 占位高度线槽 -->
     <div class="h-16 w-full"></div>
@@ -43,28 +31,28 @@
         <div
             class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
         >
-          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">总文章</p>
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em]">总文章</p>
           <div class="mt-1 flex items-end justify-between gap-3">
             <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ totalCount }}</span>
-            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">POSTS</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">篇</span>
           </div>
         </div>
         <div
             class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
         >
-          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">年份跨度</p>
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em]">年份跨度</p>
           <div class="mt-1 flex items-end justify-between gap-3">
             <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ archiveYearRange }}</span>
-            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">YEARS</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">年</span>
           </div>
         </div>
         <div
             class="bg-white/90 dark:bg-zinc-900/90 border border-slate-100 dark:border-zinc-800/80 rounded-2xl px-4 py-3 shadow-sm"
         >
-          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em] uppercase">最近更新</p>
+          <p class="text-[10px] font-black text-slate-400 dark:text-zinc-500 tracking-[0.18em]">最近更新</p>
           <div class="mt-1 flex items-end justify-between gap-3">
             <span class="text-xl font-black text-slate-950 dark:text-zinc-100 tabular-nums">{{ latestArchiveDate }}</span>
-            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">SYNC</span>
+            <span class="text-[10px] font-mono text-blue-500 dark:text-cyan-400">更新</span>
           </div>
         </div>
       </div>
@@ -190,27 +178,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
-import { openGlobalAuth, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
-import { showToast } from "~/composables/useTost.js"
-
-// 🎯 调整四：无用状态直接抹去，抽屉栏的管理权已打包上交组件内部层级管理
-const userInfo = useState('global_auth_user_info_data', () => ({username: '', avatar: '🛸'}))
-const isDark = ref(false)
-
-// 🎯 调整五：暗黑中枢合拢！注入全局拦截，保持皮肤完全在同一个线圈频段
-watch(isDark, (newVal) => {
-  if (typeof window !== 'undefined') {
-    if (newVal) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('blog_theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('blog_theme', 'light')
-    }
-  }
-})
+import { syncAuthWithStorage } from "~/composables/userAuth.js"
 
 const loading = ref(false)
 const loadingMore = ref(false)
@@ -223,7 +193,6 @@ const hasMoreArticles = ref(true)
 const isArchiveFallback = ref(false)
 
 const sysConfig = useSysConfigState()
-const isLoggedIn = computed(() => useIsLoginState().value)
 
 useSeoMeta({
   title: () => `文章归档 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
@@ -336,14 +305,6 @@ const {data: initialArchiveData, pending: pendingInitialArchive} = await useAsyn
 hydrateArchiveData(initialArchiveData.value || mockArchiveData())
 loading.value = pendingInitialArchive.value
 
-const handleLogout = () => {
-  localStorage.removeItem('blog_token')
-  localStorage.removeItem('blog_userInfo')
-  useIsLoginState().value = false
-  userInfo.value = {username: '', avatar: '🛸', role: ''}
-  showToast('🔒 凭证已安全卸载。', 'success')
-}
-
 const availableYears = computed(() => {
   const yearsMap = {}
   rawArticles.value.forEach(item => {
@@ -389,7 +350,7 @@ const sortedArchiveDates = computed(() => {
 })
 
 const archiveYearRange = computed(() => {
-  const years = availableYears.value.map(item => item.year).filter(year => year !== 'UNKNOWN')
+  const years = availableYears.value.map(item => item.year).filter(year => year !== '未知')
   if (years.length === 0) return '--'
   const latestYear = years[0]
   const earliestYear = years[years.length - 1]
@@ -401,18 +362,13 @@ const latestArchiveDate = computed(() => {
   return latestDate && latestDate.length >= 10 ? latestDate.substring(5, 10).replace('-', '/') : '--/--'
 })
 
-const getAbsoluteUrl = (path) => {
-  if (!path || path.startsWith('http')) return path
-  return `${sysConfig.value.ossHost}/${path}`
-}
-
 const formatDateMD = (dateStr) => {
   if (!dateStr || dateStr.length < 10) return '--/--'
   return dateStr.substring(5, 10).replace('-', '/')
 }
 
 const getArchiveDatePart = (dateStr, part) => {
-  if (!dateStr || dateStr.length < 7) return part === 'year' ? 'UNKNOWN' : '--'
+  if (!dateStr || dateStr.length < 7) return part === 'year' ? '未知' : '--'
   return part === 'year' ? dateStr.substring(0, 4) : dateStr.substring(5, 7)
 }
 
@@ -428,25 +384,7 @@ const navigateToArticle = (id) => {
   navigateTo(`/article/${id}`)
 }
 
-const checkLocalAuth = () => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('blog_token')
-    const user = localStorage.getItem('blog_userInfo')
-    if (token && user) {
-      userInfo.value = JSON.parse(user)
-    }
-
-    // 🎯 调整六：水合追溯缓存，确保归档页在首屏展现时皮肤状态不出戏
-    const savedTheme = localStorage.getItem('blog_theme')
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      isDark.value = true
-      document.documentElement.classList.add('dark')
-    }
-  }
-}
-
 onMounted(() => {
-  checkLocalAuth()
   syncAuthWithStorage()
   if (isArchiveFallback.value || rawArticles.value.length === 0) {
     refreshFirstArchivePage()

@@ -112,17 +112,20 @@ export const $apiFetch = async (url, options = {}) => {
         }
 
         // 🟢 关键：直接基于纯净的 $fetch 运行；服务端增加默认超时避免慢请求堆积内存
+        const { skipAuthRedirect = false, ...fetchOptions } = options
         const res = await $fetch(url, {
             baseURL: apiBase.value,
             timeout: import.meta.server ? 5000 : undefined,
-            ...options,
+            ...fetchOptions,
             headers
         })
         if (res?.code === 401) {
             if (import.meta.client) {
                 localStorage.removeItem('blog_token')
                 localStorage.removeItem('blog_userInfo')
-                openGlobalAuth(true)
+                if (!skipAuthRedirect) {
+                    openGlobalAuth(true)
+                }
             }
             useIsLoginState().value = false
         }
@@ -140,7 +143,9 @@ export const $apiFetch = async (url, options = {}) => {
             if (import.meta.client) {
                 localStorage.removeItem('blog_token')
                 localStorage.removeItem('blog_userInfo')
-                openGlobalAuth(true)
+                if (!options.skipAuthRedirect) {
+                    openGlobalAuth(true)
+                }
             }
             useIsLoginState().value = false
         }

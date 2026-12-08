@@ -34,19 +34,19 @@
       </div>
 
       <div class="space-y-2">
-        <h3 class="text-sm font-bold tracking-[0.15em] uppercase text-zinc-200">
-          🚨 目标路由节点不存在或已被物理抹除
+        <h3 class="text-sm font-bold tracking-[0.15em] text-zinc-200">
+          🚨 访问的页面不存在或已被移除
         </h3>
         <p class="text-xs text-zinc-500 max-w-md mx-auto font-sans leading-relaxed">
-          您所访问的 URL 不存在或者已被禁止访问。
+          您访问的页面地址不存在，或当前暂无访问权限。
         </p>
       </div>
 
       <div class="w-full max-w-md bg-zinc-950/80 border border-zinc-900 rounded-xl p-4 text-left space-y-1 text-[11px] font-mono text-zinc-500 shadow-inner">
-        <p><span class="text-rose-500">[ERROR]</span> HTTP_STATUS_CODE: 404 Not Found</p>
-        <p><span class="text-zinc-600">[TRACE]</span> Request path parsing failed...</p>
-        <p><span class="text-purple-400">[ROUTE]</span> Slug resolving matched placeholder fallback</p>
-        <p class="text-blue-400 animate-pulse"><span class="text-zinc-600">[READY]</span> Redirect beacon emitter online // awaiting_action</p>
+        <p><span class="text-rose-500">[错误]</span> 状态码：404 页面未找到</p>
+        <p><span class="text-zinc-600">[追踪]</span> 请求路径解析失败，未匹配到有效页面...</p>
+        <p><span class="text-purple-400">[路由]</span> 当前地址已进入兜底提示页</p>
+        <p class="text-blue-400 animate-pulse"><span class="text-zinc-600">[就绪]</span> 可点击下方按钮返回首页或上一页</p>
       </div>
 
       <div class="pt-2 flex gap-4">
@@ -54,21 +54,21 @@
             @click="navigateTo('/')"
             class="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-500/10 transition-all hover:scale-105 active:scale-95 cursor-pointer flex items-center space-x-1.5"
         >
-          <span>🏠 返回前台控制大厅</span>
+          <span>🏠 返回首页</span>
         </button>
 
         <button
             @click="goBackHistory"
             class="px-5 py-2.5 bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white text-xs font-bold rounded-xl transition-colors active:scale-95 cursor-pointer"
         >
-          [ ← 撤回上一级目录 ]
+          [ ← 返回上一页 ]
         </button>
       </div>
 
     </main>
 
     <footer class="relative z-10 max-w-7xl mx-auto px-6 w-full h-16 flex items-center justify-center border-t border-zinc-900/40 text-[11px] text-zinc-600 font-mono">
-      <span>© 2026 www.aifiee.cn. All rights reserved.</span>
+      <span>© 2026 www.aifiee.cn · 保留所有权利</span>
     </footer>
   </div>
 </template>

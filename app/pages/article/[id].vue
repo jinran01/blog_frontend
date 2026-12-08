@@ -6,18 +6,7 @@
 <!--        class="fixed top-0 left-0 h-1 bg-gradient-to-r z-[100] from-cyan-500 via-blue-500 to-indigo-600 z-50 transition-all duration-100"-->
 <!--        :style="{ width: `${scrollProgress}%` }"></div>-->
 
-    <AppHeader
-        v-model:dark="isDark"
-        :is-scrolled="true"
-        :is-logged-in="isLoggedIn"
-        :user-info="userInfo"
-        active-category="none"
-        :site-name="sysConfig.siteName"
-        :site-logo="sysConfig.siteLogo"
-        :get-absolute-url="(path) => (path?.startsWith('http') ? path : `${ossHost}/${path}`)"
-        :handle-logout="handleLogout"
-        :open-user-profile-modal="openUserProfileModal"
-    />
+    <AppHeader />
 
     <div class="max-w-7xl mx-auto pt-24 pb-24 px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <aside class="hidden lg:flex lg:col-span-1 flex-col items-center space-y-4 sticky top-24 z-30">
@@ -117,12 +106,12 @@
               <button @click="handleLike"
                       class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer"
                       :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white border-rose-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'">
-                👍 RESONATE
+                👍 点赞
               </button>
               <button @click="handleStar"
                       class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer"
                       :class="isStarred && isLoggedIn? 'bg-amber-500 text-black border-amber-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'">
-                ⭐ STAR
+                ⭐ 收藏
               </button>
             </div>
           </div>
@@ -156,235 +145,7 @@
           </div>
         </div>
 
-        <div id="comments-section" class="space-y-4 pt-4">
-          <h3 class="text-lg font-black tracking-wider flex items-center gap-2">
-            <span class="w-2.5 h-2.5 bg-cyan-500 rounded-full animate-pulse"></span>
-            <span>评论区</span>
-          </h3>
-
-          <div
-              class="bg-white dark:bg-zinc-950 p-5 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-md space-y-4">
-            <div v-if="!isLoggedIn"
-                 class="w-full flex flex-col items-center justify-center py-6 text-center text-xs space-y-3">
-              <span class="text-zinc-400 tracking-wide flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>🔒 核心传输端处于锁定态，评论需要先进行登录
-              </span>
-              <button @click="openGlobalAuth(true)"
-                      class="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold rounded-xl text-xs cursor-pointer">
-                [ 原地授权登录 ]
-              </button>
-            </div>
-
-            <div v-else class="space-y-4">
-              <div
-                  class="flex items-center space-x-2 px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-400 w-auto min-w-[100px] max-w-[160px] sm:max-w-[220px] flex-shrink-0 overflow-hidden">
-
-                <!-- 头像固定大小，不受容器缩放影响 -->
-                <div
-                    class="w-7 h-7 rounded-full overflow-hidden border border-cyan-500/30 bg-zinc-950 flex-shrink-0 flex items-center justify-center">
-                  <img v-if="isImgAvatar(userInfo.avatar)" :src="resolveUserAvatar(userInfo.avatar)"
-                       class="w-full h-full object-cover"/>
-                  <span v-else class="text-[10px]">🛸</span>
-                </div>
-
-                <!-- 文本自适应占满剩余空间，并支持超长截断 -->
-                <span class="font-bold text-xs truncate flex-1 min-w-0 break-all" :title="userInfo.nickname">
-    {{ userInfo.nickname }}
-  </span>
-              </div>
-              <div>
-                <textarea v-model="commentContent" rows="3"
-                          placeholder="在此输入您的独到见解..."
-                          class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-cyan-500 text-zinc-900 dark:text-zinc-100"></textarea>
-              </div>
-
-              <!-- 🎯 改造点一：主评论框底部工具条 -->
-              <div class="flex justify-between items-center relative">
-                <!-- Emoji 选择器 -->
-                <div class="relative">
-                  <button @click="showMainEmoji = !showMainEmoji"
-                          class="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 text-[11px] font-bold hover:text-cyan-500 dark:hover:text-cyan-400 transition-colors bg-white dark:bg-zinc-900 cursor-pointer">
-                    😊
-                  </button>
-                  <div v-if="showMainEmoji"
-                       class="absolute bottom-10 left-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-2.5 rounded-2xl shadow-xl z-30 w-64 animate-fade-in select-none">
-                    <!-- A. Tab 分类选择头 -->
-                    <div class="flex gap-1.5 border-b border-zinc-100 dark:border-zinc-900 pb-1.5 mb-1.5 overflow-x-auto text-[11px] font-bold text-zinc-400">
-    <span v-for="(emojis, catName) in emojiCategories" :key="catName"
-          @click="currentTab = catName"
-          class="cursor-pointer px-1.5 py-0.5 rounded transition-colors"
-          :class="currentTab === catName ? 'text-cyan-500 bg-cyan-500/10' : 'hover:text-zinc-600 dark:hover:text-zinc-200'">
-      {{ catName }}
-    </span>
-                    </div>
-
-                    <!-- B. 表情矩阵流动格槽（加了 max-h-36 锁死高度，自带暗色自适应滚动条） -->
-                    <div class="grid grid-cols-7 gap-1 text-center text-base max-h-36 overflow-y-auto pr-1">
-    <span v-for="emoji in emojiCategories[currentTab]" :key="emoji"
-          @click="appendMainEmoji(emoji)"
-          class="cursor-pointer hover:scale-125 transition-transform p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-900">
-      {{ emoji }}
-    </span>
-                    </div>
-                  </div>
-                </div>
-
-                <button @click="submitComment" :disabled="isSubmittingComment"
-                        class="px-4 py-2 bg-zinc-900 dark:bg-cyan-500 text-white dark:text-black text-xs rounded-xl font-bold transition-all disabled:opacity-50 cursor-pointer">
-                  {{ isSubmittingComment ? 'DEPLOYING...' : '发送评论' }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-4 ">
-            <div v-for="comment in comments" :key="comment.id"
-                 class="p-5 bg-white dark:bg-zinc-950/40 border border-zinc-200 dark:border-zinc-900 rounded-3xl space-y-3">
-              <div class="flex gap-3">
-                <div
-                    class="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-base border border-zinc-200 dark:border-zinc-800 flex-shrink-0 overflow-hidden">
-                  <img v-if="isImgAvatar(comment.avatar)" :src="resolveUserAvatar(comment.avatar)"
-                       class="w-full h-full object-cover"/>
-                  <span v-else class="text-xs">{{ comment.avatar || '🛸' }}</span>
-                </div>
-                <div class="flex-1 space-y-1 min-w-0">
-                  <div class="flex items-center justify-between gap-2 min-w-0">
-                    <span class="text-xs font-bold text-zinc-900 dark:text-zinc-200 truncate break-all max-w-[100px] sm:max-w-[180px]" :title="comment.nickname">
-                      {{ comment.nickname }}
-                    </span>
-                    <span class="text-[10px] text-zinc-400 flex-shrink-0">{{ comment.time }}</span>
-                  </div>
-
-                  <p class="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300 break-all">{{ comment.content }}</p>
-                  <div class="pt-1 flex justify-end">
-                    <button @click="showReplyForm(comment.id, comment.nickname, 'root')"
-                            class="text-[10px] text-cyan-500 hover:underline px-2 py-0.5 rounded bg-cyan-500/5 cursor-pointer">
-                      [ {{
-                        (activeReplyCommentId === comment.id && replyTargetUser === comment.nickname && activeReplyId === 'root') ? '取消' : '回复'
-                      }} ]
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="activeReplyCommentId === comment.id"
-                   class="mt-3 ml-12 p-4 bg-zinc-50 dark:bg-zinc-900/60 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-3 animate-fade-in">
-                <div class="text-[11px] text-cyan-500">ACTION_REPLY: <span class="font-bold">@{{
-                    replyTargetUser
-                  }}</span></div>
-                <textarea v-model="replyContent" rows="2" :placeholder="`回复 @${replyTargetUser}...`"
-                          class="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-cyan-500 text-zinc-900 dark:text-zinc-100"></textarea>
-
-                <!-- 🎯 改造点二：循环体内的子回复框工具条 -->
-                <div class="flex justify-between items-center relative">
-                  <!-- 子回复专用的独立关联 Emoji 舱 -->
-                  <div class="relative">
-                    <button @click="toggleReplyEmoji(comment.id)"
-                            class="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 text-[10px] font-bold hover:text-cyan-500 transition-colors bg-white dark:bg-zinc-950 cursor-pointer">
-                      😊
-                    </button>
-                    <div v-if="activeReplyEmojiId === comment.id"
-                         class="absolute bottom-9 left-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-2.5 rounded-2xl shadow-xl z-30 w-60 animate-fade-in select-none">
-                      <!-- A. Tab 分类选择头 -->
-                      <div class="flex gap-1.5 border-b border-zinc-100 dark:border-zinc-900 pb-1.5 mb-1.5 overflow-x-auto text-[10px] font-bold text-zinc-400">
-    <span v-for="(emojis, catName) in emojiCategories" :key="catName"
-          @click="currentTab = catName"
-          class="cursor-pointer px-1.5 py-0.5 rounded transition-colors"
-          :class="currentTab === catName ? 'text-cyan-500 bg-cyan-500/10' : 'hover:text-zinc-600 dark:hover:text-zinc-200'">
-      {{ catName }}
-    </span>
-                      </div>
-
-                      <!-- B. 表情矩阵流动格槽 -->
-                      <div class="grid grid-cols-7 gap-1 text-center text-base max-h-32 overflow-y-auto pr-1">
-    <span v-for="emoji in emojiCategories[currentTab]" :key="emoji"
-          @click="appendReplyEmoji(emoji)"
-          class="cursor-pointer hover:scale-125 transition-transform p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-900">
-      {{ emoji }}
-    </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                      @click="submitReply(comment.id, activeReplyId !== 'root' ? comment.replies.find(r => (r.id === activeReplyId || r.content === activeReplyId)) : undefined)"
-                      :disabled="isSubmittingReply"
-                      class="px-3 py-1.5 bg-zinc-900 dark:bg-cyan-500 text-white dark:text-black text-[10px] rounded-lg font-bold disabled:opacity-50 cursor-pointer">
-                    回复
-                  </button>
-                </div>
-              </div>
-
-              <div v-if="comment.replyTotal > 0 && !comment.hasLoadedReplies" class="ml-12 pt-1">
-                <button
-                    @click="loadCommentReplies(comment)"
-                    :disabled="comment.replyLoading"
-                    class="text-[11px] font-bold text-cyan-500 hover:underline px-2.5 py-1 rounded-lg bg-cyan-500/5 border border-cyan-500/15 cursor-pointer disabled:opacity-50 transition-colors">
-                  {{ comment.replyLoading ? '⚡ 正在展开回复...' : `↳ 展开 ${comment.replyTotal} 条回复` }}
-                </button>
-              </div>
-
-              <div v-if="comment.hasLoadedReplies && comment.replies.length > 0"
-                   class="ml-12 pt-2 space-y-3 border-l-2 border-zinc-100 dark:border-zinc-900/80 pl-4">
-                <div v-for="reply in comment.replies" :key="reply.id"
-                     :class="{ 'opacity-50 pointer-events-none': comment.replyLoading }"
-                     class="flex gap-2 text-xs transition-opacity">
-                  <div
-                      class="w-7 h-7 rounded-full bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center border border-zinc-200 dark:border-zinc-800 text-xs flex-shrink-0 overflow-hidden">
-                    <img v-if="isImgAvatar(reply.avatar)" :src="resolveUserAvatar(reply.avatar)"
-                         class="w-full h-full object-cover"/>
-                    <span v-else class="text-[10px]">{{ reply.avatar || '🛸' }}</span>
-                  </div>
-
-                  <div
-                      class="flex-1 space-y-0.5 bg-zinc-50/50 dark:bg-zinc-900/30 p-2.5 rounded-2xl border border-zinc-100 dark:border-zinc-900 min-w-0">
-                    <div class="flex items-center justify-between gap-2 min-w-0">
-                      <span class="font-bold text-zinc-800 dark:text-zinc-200 truncate break-all max-w-[80px] sm:max-w-[140px]" :title="reply.nickname">
-                        {{ reply.nickname }}
-                      </span>
-                      <span class="text-[9px] text-zinc-400 flex-shrink-0">{{ reply.time }}</span>
-                    </div>
-
-                    <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed font-sans text-xs break-all">
-                      {{ reply.content }}
-                    </p>
-
-                    <div class="pt-1 flex justify-end">
-                      <button @click="showReplyForm(comment.id, reply.nickname, reply.id || reply.content)"
-                              class="text-[9px] text-cyan-500/80 hover:underline cursor-pointer">
-                        [ {{
-                          (activeReplyCommentId === comment.id && (activeReplyId === reply.id || activeReplyId === reply.content)) ? '取消' : '回复'
-                        }} ]
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div v-if="Math.ceil(comment.replyTotal / comment.replyPageSize) > 1"
-                     class="flex items-center space-x-2 pt-2 select-none text-[10px]">
-                  <button :disabled="comment.replyPageNum === 1"
-                          @click="handleReplyPageChange(comment, comment.replyPageNum - 1)"
-                          class="px-2 py-0.5 border border-zinc-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 disabled:opacity-30 cursor-pointer">
-                    PREV
-                  </button>
-                  <span class="text-zinc-400">页码 {{
-                      comment.replyPageNum
-                    }} / {{ Math.ceil(comment.replyTotal / comment.replyPageSize) }}</span>
-                  <button :disabled="comment.replyPageNum === Math.ceil(comment.replyTotal / comment.replyPageSize)"
-                          @click="handleReplyPageChange(comment, comment.replyPageNum + 1)"
-                          class="px-2 py-0.5 border border-zinc-200 dark:border-zinc-800 rounded bg-white dark:bg-zinc-950 disabled:opacity-30 cursor-pointer">
-                    NEXT
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div id="scroll-trigger-sensor" class="w-full h-10 flex items-center justify-center text-xs text-zinc-500">
-              <span v-if="isScrollLoading" class="animate-pulse text-cyan-400">⚡加载中...</span>
-              <span v-else-if="!hasMoreComments" class="opacity-40">🏁 [ 评论区加载完成 ]</span>
-            </div>
-          </div>
-        </div>
+        <ArticleComments :article-id="articleId" />
       </section>
 
       <aside class="col-span-12 lg:col-span-3 space-y-6 lg:sticky lg:top-24 z-20">
@@ -397,8 +158,8 @@
               <div
                   class="w-full h-full rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center flex-shrink-0 shadow-inner">
                 <img
-                    v-if="isImgAvatar(article?.avatar)"
-                    :src="resolveUserAvatar(article.avatar)"
+                    v-if="isImageAvatar(article?.avatar)"
+                    :src="getAbsoluteUrl(article.avatar)"
                     class="w-full h-full object-cover"
                     alt="Author Avatar"
                 />
@@ -406,77 +167,22 @@
               </div>
             </div>
             <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-[full] block mx-auto text-sm" :title="article?.nickname">
-              {{ article ? article.nickname : 'Loading..' }}
+              {{ article ? article.nickname : '加载中...' }}
             </h3>
             <p class="text-xs text-zinc-400 italic px-2">"技术漫客，极客控制台内容发布者。"</p>
           </div>
         </div>
 
-        <div
-            class="hidden lg:flex min-h-0 flex-col bg-white dark:bg-zinc-950 p-5 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-md transition-all duration-300"
-            :class="isDesktopTocCollapsed ? 'max-h-16' : 'max-h-[calc(100vh-28rem)]'">
-          <div
-              class="flex flex-shrink-0 items-center justify-between"
-              :class="isDesktopTocCollapsed ? '' : 'border-b border-zinc-100 dark:border-zinc-900 pb-2'">
-            <h4 class="text-xs tracking-widest text-zinc-400 uppercase">📖 文章目录</h4>
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold text-cyan-500 bg-cyan-500/10 px-1.5 py-0.5 rounded">{{
-                  scrollProgress
-                }}%</span>
-              <button
-                  @click="isDesktopTocCollapsed = !isDesktopTocCollapsed"
-                  class="h-6 w-6 rounded-lg border border-zinc-200 dark:border-zinc-800 text-[10px] font-black text-zinc-400 transition-colors hover:border-cyan-500/40 hover:text-cyan-500 cursor-pointer"
-                  :title="isDesktopTocCollapsed ? '展开目录' : '折叠目录'">
-                {{ isDesktopTocCollapsed ? '+' : '-' }}
-              </button>
-            </div>
-          </div>
-          <div
-              v-show="!isDesktopTocCollapsed"
-              class="toc-catalog-container mt-3 min-h-0 flex-1 overflow-y-auto pr-1 text-xs">
-            <MdCatalog
-                v-if="articleRenderContent"
-                editor-id="ctrl-blog-preview"
-                scroll-element="html"
-                :scroll-element-offset-top="catalogScrollOffset"
-                :offset-top="catalogActiveOffset"
-                class="custom-md-catalog"
-                @click="syncCatalogActiveAfterClick"/>
-            <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-6 text-center text-[11px] leading-relaxed text-zinc-400">
-              目录正在同步
-            </div>
-          </div>
-        </div>
+        <ArticleToc
+            v-model:mobile-open="isMobileTocOpen"
+            editor-id="ctrl-blog-preview"
+            :has-content="Boolean(articleRenderContent)"
+            :scroll-progress="scrollProgress"
+            :scroll-offset="catalogScrollOffset"
+            :active-offset="catalogActiveOffset"
+        />
       </aside>
     </div>
-
-    <transition name="fade">
-      <div v-if="isMobileTocOpen" class="fixed inset-0 z-[90] lg:hidden">
-        <div class="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm" @click="isMobileTocOpen = false"></div>
-        <div class="absolute left-4 right-4 bottom-24 max-h-[58vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl">
-          <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-900 px-4 py-3">
-            <div class="text-xs font-black tracking-widest text-zinc-500 dark:text-zinc-400">文章目录</div>
-            <button @click="isMobileTocOpen = false"
-                    class="rounded-xl border border-zinc-200 dark:border-zinc-800 px-2 py-1 text-[10px] font-bold text-zinc-400 hover:text-rose-500 cursor-pointer">
-              ESC
-            </button>
-          </div>
-          <div class="max-h-[46vh] overflow-y-auto p-4">
-            <MdCatalog
-                v-if="articleRenderContent"
-                editor-id="ctrl-blog-preview"
-                scroll-element="html"
-                :scroll-element-offset-top="catalogScrollOffset"
-                :offset-top="catalogActiveOffset"
-                class="custom-md-catalog"
-                @click="isMobileTocOpen = false; syncCatalogActiveAfterClick()"/>
-            <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-8 text-center text-xs text-zinc-400">
-              目录正在同步
-            </div>
-          </div>
-        </div>
-      </div>
-    </transition>
 
     <transition name="fade">
       <div
@@ -533,7 +239,7 @@
           class="h-12 w-12 rounded-2xl border border-cyan-500/30 bg-white/90 dark:bg-zinc-950/90 text-cyan-500 shadow-2xl shadow-cyan-500/10 backdrop-blur-md flex flex-col items-center justify-center text-[10px] font-black leading-none cursor-pointer active:scale-95 transition-all"
           :class="isMobileActionMenuOpen ? 'border-cyan-400 bg-cyan-500 text-black dark:bg-cyan-500' : ''"
           title="文章操作">
-        <span>{{ isMobileActionMenuOpen ? 'CLOSE' : scrollProgress + '%' }}</span>
+        <span>{{ isMobileActionMenuOpen ? '收起' : scrollProgress + '%' }}</span>
       </button>
     </div>
 
@@ -545,7 +251,7 @@
         <button
             @click.stop="closeImagePreview"
             class="absolute right-4 top-4 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-black text-white/80 backdrop-blur-md hover:border-cyan-400/50 hover:text-cyan-300 transition-colors cursor-pointer">
-          ESC
+          关闭
         </button>
         <div class="max-w-6xl w-full">
           <img
@@ -566,26 +272,25 @@
   </div>
 </template>
 <script setup>
-/**
- * CtrlBlog - 极客风文章详情页 (纯 JavaScript 版本)
- */
-import {ref, computed, onMounted, onBeforeUnmount, inject, watch, nextTick} from 'vue'
-import {useRoute} from 'vue-router'
-import {MdPreview, MdCatalog} from 'md-editor-v3'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
+import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
-import {$apiFetch, useApiBase} from "~/composables/useApi"
-// 🌟 强行引入全局标准网关，斩断任何组件层级阻断，100% 实现开火弹出！
-import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
-import {showToast} from "~/composables/useTost.js";
-import {allEmojis} from "~~/assets/emojis.js";
+import { $apiFetch, useApiBase } from "~/composables/useApi"
+import { isImageAvatar, onGlobalLoginSuccess, openGlobalAuth, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
+import { useTheme } from "~/composables/useTheme.js"
+import { useAssetUrl } from "~/composables/useAssetUrl.js"
+import { showToast } from "~/composables/useTost.js"
+
+definePageMeta({
+  key: (route) => route.fullPath
+})
 
 const route = useRoute()
 const articleId = computed(() => route.params.id)
+const { isDark } = useTheme()
+const { getAbsoluteUrl } = useAssetUrl()
 
-
-// ---------------------------------------------
-// 1. 响应式核心状态机
-// ---------------------------------------------
 const loading = ref(true)
 const article = ref(null)
 const markdownContent = ref('')
@@ -593,8 +298,7 @@ const scrollProgress = ref(0)
 const catalogScrollOffset = 104
 const catalogActiveOffset = 168
 
-const isLoggedIn = computed(()=> useIsLoginState().value)
-const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸'}))
+const isLoggedIn = computed(() => useIsLoginState().value)
 
 const normalizeTagItem = (tag) => {
   if (typeof tag === 'string') return tag.trim()
@@ -665,41 +369,15 @@ const localLikes = ref(0)
 const localStars = ref(0)
 const localViews = ref(0)
 
-const commentContent = ref('')
-const isSubmittingComment = ref(false)
-
-// 2. 表情
-const emojiCategories = ref(allEmojis)
-const currentTab = ref('😀') // 默认激活第一个分类
-
-// 级联互动多维坐标系
-const activeReplyCommentId = ref(null)
-const activeReplyId = ref(null)
-const replyTargetUser = ref(null)
-const replyContent = ref('')
-const isSubmittingReply = ref(false)
-
-// 主评论瀑布流控制塔
-const comments = ref([])
-const rootPageNum = ref(1)
-const rootPageSize = ref(6) // 每次滑到底部增量加载6条主评论
-const hasMoreComments = ref(true)
-const isScrollLoading = ref(false)
-
 // 上一篇 / 下一篇 状态
 const prevArticle = ref(null)
 const nextArticle = ref(null)
 
 const sysConfig = useSysConfigState()
-const ossHost = computed(()=>sysConfig.value.ossHost)
-const allowRegister = computed(()=>sysConfig.value.allowRegister)
-const siteStatus = computed(()=>sysConfig.value.siteStatus)
-const isAuditComment = computed(()=>sysConfig.value.isAuditComment)
+const ossHost = computed(() => sysConfig.value.ossHost)
 
-const isDark = ref(false)
 const isMobileTocOpen = ref(false)
 const isMobileActionMenuOpen = ref(false)
-const isDesktopTocCollapsed = ref(false)
 const imagePreviewOpen = ref(false)
 const previewImageUrl = ref('')
 const previewImageAlt = ref('')
@@ -715,233 +393,6 @@ let scrollMetricsReadyTimer = null
 let previousScrollRestoration = null
 const READING_POSITION_EXPIRE_MS = 30 * 24 * 60 * 60 * 1000
 const READING_RESUME_AUTO_HIDE_MS = 8000
-
-// 主评论框状态
-const showMainEmoji = ref(false)
-const appendMainEmoji = (emoji) => {
-  commentContent.value += emoji
-  showMainEmoji.value = false
-}
-
-// 级联回复框状态
-const activeReplyEmojiId = ref(null)
-const toggleReplyEmoji = (commentId) => {
-  activeReplyEmojiId.value = activeReplyEmojiId.value === commentId ? null : commentId
-}
-const appendReplyEmoji = (emoji) => {
-  replyContent.value += emoji
-  activeReplyEmojiId.value = null
-}
-
-// 🎯 极客补全：监听暗黑模式切换，同步调度根标签并落库
-watch(isDark, (newVal) => {
-  if (typeof window !== 'undefined') {
-    if (newVal) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('blog_theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('blog_theme', 'light')
-    }
-  }
-})
-
-const resolveUserAvatar = (avatar) => {
-  if (!avatar) return '🛸'
-  if (avatar.startsWith('http')) return avatar
-  return `${ossHost.value}/${avatar}`
-}
-
-const isImgAvatar = (avatar) => {
-  if (!avatar) return false
-  return avatar.startsWith('http') || avatar.includes('/') || avatar.endsWith('.png') || avatar.endsWith('.jpg')
-}
-
-
-// ================== 🔄 核心数据流拉取中心 ==================
-
-const loadNextRootComments = async () => {
-  if (isScrollLoading.value || !hasMoreComments.value) return
-  isScrollLoading.value = true
-  try {
-    const res = await $apiFetch('/api/v1/public/comment/root-page', {
-      method: 'GET',
-      query: {
-        articleId: articleId.value,
-        current: rootPageNum.value,
-        size: rootPageSize.value
-      }
-    })
-    if (res && res.code === 200 && res.data) {
-      const records = res.data.records || []
-
-      const processedRecords = records.map((comment) => ({
-        ...comment,
-        replies: [],
-        replyPageNum: 1,
-        replyPageSize: 5,
-        replyTotal: comment.totalRepliesCount || 0,
-        replyLoading: false,
-        hasLoadedReplies: false
-      }))
-
-      if (processedRecords.length < rootPageSize.value) {
-        hasMoreComments.value = false
-      }
-
-      comments.value.push(...processedRecords)
-      rootPageNum.value++
-    }
-  } catch (err) {
-    console.warn('流式网络链路闭锁')
-  } finally {
-    isScrollLoading.value = false
-  }
-}
-
-const loadCommentReplies = async (comment) => {
-  comment.replyLoading = true
-  try {
-    const res = await $apiFetch('/api/v1/public/comment/reply-page', {
-      method: 'GET',
-      query: {
-        parentId: comment.id,
-        current: comment.replyPageNum,
-        size: comment.replyPageSize
-      }
-    })
-    if (res && res.code === 200 && res.data) {
-      comment.replies = res.data.records || []
-      comment.hasLoadedReplies = true
-    }
-  } catch (err) {
-    console.warn('子回复流拉取异常')
-  } finally {
-    comment.replyLoading = false
-  }
-}
-
-const handleReplyPageChange = (comment, targetPage) => {
-  comment.replyPageNum = targetPage
-  loadCommentReplies(comment)
-}
-
-let bottomObserver = null
-const setupScrollSensor = () => {
-  nextTick(() => {
-    const sensorEl = document.getElementById('scroll-trigger-sensor')
-    if (!sensorEl) return
-    bottomObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && hasMoreComments.value && !isScrollLoading.value) {
-        loadNextRootComments()
-      }
-    }, {rootMargin: '100px'})
-    bottomObserver.observe(sensorEl)
-  })
-}
-
-const submitComment = async () => {
-  if (!isLoggedIn.value) {
-    openGlobalAuth(true);
-    return
-  }
-  if (!commentContent.value.trim()) return
-  isSubmittingComment.value = true
-  try {
-    const res = await $apiFetch(`/api/v1/auth/comment/launch`, {
-      method: 'POST',
-      body: {articleId: Number(articleId.value), parentId: 0, replyCommentId: 0, content: commentContent.value.trim()}
-    })
-    if (res && res.code === 200) {
-      commentContent.value = ''
-      if (isAuditComment.value === '0'){
-        showToast('🚀 主评论发射成功！已通过安全审计。')
-      }else {
-        showToast('待管理员审核通过','warning')
-      }
-      comments.value = []
-      rootPageNum.value = 1
-      hasMoreComments.value = true
-      await loadNextRootComments()
-    }else {
-      showToast(res.message,'error')
-    }
-  } finally {
-    isSubmittingComment.value = false
-  }
-}
-
-const submitReply = async (rootCommentId, targetRow) => {
-  if (!replyContent.value.trim()) return
-  isSubmittingReply.value = true
-  try {
-    const prefix = replyTargetUser.value ? `@${replyTargetUser.value}: ` : ''
-    const res = await $apiFetch(`/api/v1/auth/comment/launch`, {
-      method: 'POST',
-      body: {
-        articleId: Number(articleId.value),
-        parentId: rootCommentId,
-        replyCommentId: targetRow ? targetRow.id : rootCommentId,
-        content: prefix + replyContent.value.trim()
-      }
-    })
-    if (res && res.code === 200) {
-      showToast('✅ 级联回复部署成功！')
-      replyContent.value = ''
-      activeReplyCommentId.value = null
-      activeReplyId.value = null
-      replyTargetUser.value = null
-
-      const comment = comments.value.find(c => c.id === rootCommentId)
-      if (comment) {
-        comment.replyTotal++
-        comment.replyPageNum = 1
-        await loadCommentReplies(comment)
-      }
-    }
-  } catch (e) {
-    showToast('❌ 级联回复失败')
-  } finally {
-    isSubmittingReply.value = false
-  }
-}
-
-const checkAuthStatus = () => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('blog_token')
-    const user = localStorage.getItem('blog_userInfo')
-    if (token && user) {
-      userInfo.value = JSON.parse(user)
-    }
-
-    const savedTheme = localStorage.getItem('blog_theme')
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      isDark.value = true
-      document.documentElement.classList.add('dark')
-    }
-  }
-}
-
-const showReplyForm = (rootCommentId, targetUsername, replyId = null) => {
-  if (!isLoggedIn.value) {
-    openGlobalAuth(true);
-    return
-  }
-  // 🎯 清理表情框状态
-  activeReplyEmojiId.value = null;
-
-  if (activeReplyCommentId.value === rootCommentId && replyTargetUser.value === targetUsername && activeReplyId.value === replyId) {
-    activeReplyCommentId.value = null;
-    activeReplyId.value = null;
-    replyTargetUser.value = null;
-    replyContent.value = ''
-  } else {
-    activeReplyCommentId.value = rootCommentId;
-    activeReplyId.value = replyId;
-    replyTargetUser.value = targetUsername;
-    replyContent.value = ''
-  }
-}
 
 const handleLike = async () => {
   if (!isLoggedIn.value) {
@@ -1163,14 +614,6 @@ const openMobileToc = () => {
 const handleMobileShare = async () => {
   await copyShareLink()
   closeMobileActionMenu()
-}
-
-const syncCatalogActiveAfterClick = () => {
-  if (typeof window === 'undefined') return
-  window.setTimeout(() => {
-    window.dispatchEvent(new Event('scroll'))
-    document.documentElement.dispatchEvent(new Event('scroll'))
-  }, 380)
 }
 
 const openImagePreview = (img) => {
@@ -1408,82 +851,12 @@ const fetchArticleDetail = async () => {
     nextTick(scheduleScrollMetricsReady)
   }
 }
-// const fetchArticleDetail = async () => {
-//   loading.value = true
-//   try {
-//     const hostRes = await $apiFetch(`/api/v1/public/system/oss-host`).catch(() => null)
-//     if (hostRes && hostRes.code === 200) ossHost.value = hostRes.data?.host || 'https://aifiee-blog.oss-cn-beijing.aliyuncs.com/'
-//
-//     const detailRes = await $apiFetch(`/api/v1/public/article/detail/${articleId}`)
-//     if (detailRes && detailRes.code === 200 && detailRes.data) {
-//       article.value = detailRes.data
-//       localViews.value = detailRes.data.views || 0
-//       localLikes.value = detailRes.data.likes || 0
-//       localStars.value = detailRes.data.stars || 0
-//       isLiked.value = detailRes.data.isLiked || false
-//       isStarred.value = detailRes.data.isStarred || false
-//       article.value.author = detailRes.data.username
-//       prevArticle.value = detailRes.data.adjacentArticle?.prev || null
-//       nextArticle.value = detailRes.data.adjacentArticle?.next || null
-//
-//       const contentPath = detailRes.data.content
-//       const isMdFile = contentPath && (contentPath.endsWith('.md') || contentPath.includes('.com/'));
-//       // 安全守卫：确保必须的参数都存在，否则不发起请求
-//       if (!ossHost.value || !contentPath) {
-//         return
-//       }
-//       if (isMdFile) {
-//         const response = await fetch(ossHost.value + '/' + contentPath)
-//         if (response.ok) {
-//           const rawText = await response.text()
-//           markdownContent.value = transformContentToAbsolute(rawText)
-//         } else {
-//           markdownContent.value = '## 🔌 信号阻断\n云端 Markdown 物理正文拉取异常，请检查网关。'
-//         }
-//       } else {
-//         markdownContent.value = contentPath || '该文章暂无内容。'
-//       }
-//     }
-//   } catch (err) {
-//     console.warn('后端接口连接受限，激活离线降级演示...')
-//     article.value = {
-//       id: articleId,
-//       title: '我的个人博客CtrlBlog正式上线！全栈开发踩坑全记录',
-//       categoryName: '项目实战',
-//       createTime: '2小时前',
-//       author: 'Fiee_ctrl',
-//       tags: ['Spring Boot', 'Vue3', 'Redis', 'Nuxt4']
-//     }
-//     markdownContent.value = `### ✨ AI 智能摘要\n本文作者分享了全栈开发个人博客项目的历程...\n\n## 项目的技术选型\n* **后端技术栈**：Spring Boot 3 + Spring Security + Redis\n* **前端技术栈**：Nuxt 4 + Tailwind CSS + md-editor-v3`
-//   } finally {
-//     loading.value = false
-//   }
-// }
 
-const handleLogout = () => {
-  localStorage.removeItem('blog_token');
-  localStorage.removeItem('blog_userInfo')
-  useIsLoginState().value = false
-  userInfo.value = {username: '', avatar: '🛸'};
-  showToast('🔒 凭证已安全卸载。')
-}
-
-// const openUserProfileModal = () => {
-//   showToast('🧑‍💻 用户主页模块装填中...', 'info')
-// }
-
-const checkSiteStatus = async ()=>{
-  if (siteStatus?.value!=='1'){
-    navigateTo('/maintenance')
-  }
-}
-
-onMounted( () => {
+onMounted(() => {
   if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
     previousScrollRestoration = window.history.scrollRestoration
     window.history.scrollRestoration = 'manual'
   }
-  checkAuthStatus()
   syncAuthWithStorage()
   // 若 SSR 阶段未能直连后端或登录态需要刷新点赞/收藏状态，则在客户端补拉一次
   if (isArticleFallback.value || !article.value || isLoggedIn.value) {
@@ -1493,10 +866,7 @@ onMounted( () => {
     scheduleScrollMetricsReady()
     scheduleReadingPositionCheck()
   }
-  loadNextRootComments()
-  setupScrollSensor()
-  checkSiteStatus()
-  window.addEventListener('scroll', updateScrollMetrics, {passive: true})
+  window.addEventListener('scroll', updateScrollMetrics, { passive: true })
   window.addEventListener('keydown', handlePreviewKeydown)
 })
 
@@ -1522,7 +892,6 @@ onBeforeUnmount(() => {
   if (readingResumeCheckTimer) clearTimeout(readingResumeCheckTimer)
   if (readingResumeAutoHideTimer) clearTimeout(readingResumeAutoHideTimer)
   if (scrollMetricsReadyTimer) clearTimeout(scrollMetricsReadyTimer)
-  if (bottomObserver) bottomObserver.disconnect()
 })
 </script>
 <style>

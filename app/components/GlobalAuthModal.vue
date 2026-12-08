@@ -33,21 +33,21 @@
       <div v-if="isLoginView" class="space-y-5 font-mono text-xs">
         <div class="space-y-1.5">
           <!-- 🎯 调整三：标签文本夜间适配 dark:text-zinc-400 -->
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em] uppercase">User_Name 账户名</label>
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">账户名</label>
           <!-- 🎯 调整四：Input 输入卡槽全面加固，夜间自动凹陷为深色槽位 dark:bg-zinc-950 -->
           <input
               v-model="loginForm.username"
               type="text"
-              placeholder="请输入凭证账号..."
+              placeholder="请输入账户名..."
               class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner"
           />
         </div>
         <div class="space-y-1.5">
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em] uppercase">Password 认证密钥</label>
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">登录密码</label>
           <input
               v-model="loginForm.password"
               type="password"
-              placeholder="请输入密码公钥..."
+              placeholder="请输入登录密码..."
               class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner"
           />
         </div>
@@ -59,10 +59,10 @@
               class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-bold tracking-widest transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer shadow-md shadow-purple-500/20"
           >
             <span v-if="authLoading" class="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-            <span>确认</span>
+            <span>立即登录</span>
           </button>
           <div class="mt-4 text-center text-[11px] text-slate-600 dark:text-zinc-400 font-sans tracking-wide" v-if="sysConfig.allowRegister==='1'">
-            还没有部署账号？
+            还没有账号？
             <button @click="isLoginView = false" class="text-purple-600 dark:text-purple-400 font-black hover:underline ml-1 cursor-pointer font-mono">[ 前往注册 ↗ ]</button>
           </div>
         </div>
@@ -71,16 +71,16 @@
       <!-- B 状态：注册视窗 -->
       <div v-else class="space-y-5 font-mono text-xs">
         <div class="space-y-1.5">
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em] uppercase">Deploy Username / 注册账户名</label>
-          <input v-model="registerForm.username" type="text" placeholder="设定新凭证账户..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">注册账户名</label>
+          <input v-model="registerForm.username" type="text" placeholder="请输入新账户名..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
         </div>
         <div class="space-y-1.5">
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em] uppercase">Access Password / 设定密码密钥</label>
-          <input v-model="registerForm.password" type="password" placeholder="设定高强度节点访问公钥..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">设置密码</label>
+          <input v-model="registerForm.password" type="password" placeholder="请设置登录密码..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
         </div>
         <div class="space-y-1.5">
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em] uppercase">Verify Password / 确认密码密钥</label>
-          <input v-model="registerForm.confirmPassword" type="password" placeholder="请再次键入密码校验..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">确认密码</label>
+          <input v-model="registerForm.confirmPassword" type="password" placeholder="请再次输入密码确认..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
         </div>
 
         <div class="pt-2">

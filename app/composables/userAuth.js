@@ -1,11 +1,28 @@
 // import {localStorage} from ""localStorage
 import Cookies from 'js-cookie'
+import { $apiFetch } from '~/composables/useApi.js'
+import { showToast } from '~/composables/useTost.js'
+
+const createDefaultUserInfo = () => ({ username: '', nickname: '', avatar: '🛸', role: '' })
+
 // 🚀 1. 独占的全局响应式显隐锁
 export const useAuthModalState = () => useState('global_auth_modal_visible_state', () => false)
 
 // 🚀 2. 独占的全局响应式视图锁（true为登录，false为注册）
 export const useAuthViewState = () => useState('global_auth_view_mode_state', () => true)
 export const useIsLoginState = () => useState('global_is_login_state', () => false)
+export const useUserInfoState = () => useState('global_auth_user_info_data', createDefaultUserInfo)
+
+// 🖼️ 统一判断头像值是否为图片地址（区分真实图片路径与 Emoji 字符）
+export const isImageAvatar = (avatar) => {
+    if (!avatar || typeof avatar !== 'string') return false
+    const trimmed = avatar.trim()
+    return /^https?:\/\//i.test(trimmed)
+        || trimmed.startsWith('/')
+        || trimmed.includes('/')
+        || /\.(png|jpe?g|gif|webp|svg|avif)(\?.*)?$/i.test(trimmed)
+}
+
 const AUTH_REDIRECT_STORAGE_KEY = 'blog_auth_redirect'
 
 const isSafeAuthRedirect = (path) => {
@@ -32,14 +49,53 @@ export const consumeAuthRedirect = (fallback = '/') => {
 }
 
 // 🌟 核心新增：客户端主动复水探测中枢
-// 这个方法负责安全地去浏览器缓存里扒出令牌，并瞬间逆转上面状态机的状态！
+// 这个方法负责安全地去浏览器缓存里扒出令牌与用户信息，并同步全局状态！
 export const syncAuthWithStorage = () => {
     if (import.meta.client) {
         const token = localStorage.getItem('blog_token')
-        const user = localStorage.getItem('blog_userInfo')
+        const rawUser = localStorage.getItem('blog_userInfo')
         Cookies.remove("Authorization")
-        // 强行覆写全局状态
-        useIsLoginState().value = !!(token && user)
+        if (token && rawUser) {
+            try {
+                const parsedUser = JSON.parse(rawUser)
+                if (parsedUser && typeof parsedUser === 'object') {
+                    useUserInfoState().value = parsedUser
+                    useIsLoginState().value = true
+                    return
+                }
+            } catch (err) {
+                console.warn('🚨 本地用户信息缓存损坏，已自动清理:', err?.message || err)
+            }
+            localStorage.removeItem('blog_token')
+            localStorage.removeItem('blog_userInfo')
+        }
+        useUserInfoState().value = createDefaultUserInfo()
+        useIsLoginState().value = false
+    }
+}
+
+// 🔒 统一登出：先通知后端销毁会话，再清理本地凭证与全局状态
+export const logoutUser = async (toastMsg = '🔒 凭证已安全卸载。') => {
+    try {
+        if (import.meta.client && localStorage.getItem('blog_token')) {
+            await $apiFetch('/api/v1/sys/logout', {
+                method: 'POST',
+                skipAuthRedirect: true
+            })
+        }
+    } catch (err) {
+        console.warn('🚨 后端登出接口调用异常，继续执行本地凭证清理:', err?.message || err)
+    } finally {
+        if (import.meta.client) {
+            localStorage.removeItem('blog_token')
+            localStorage.removeItem('blog_userInfo')
+            Cookies.remove("Authorization")
+        }
+        useIsLoginState().value = false
+        useUserInfoState().value = createDefaultUserInfo()
+        if (toastMsg) {
+            showToast(toastMsg, 'success')
+        }
     }
 }
 // 🚀 3. 全网唯一的原子级一键唤醒发射器

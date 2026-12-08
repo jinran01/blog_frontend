@@ -29,8 +29,8 @@
       }"
       >
         <img
-            v-if="b.avatar && (b.avatar.startsWith('http') || b.avatar.includes('/') || b.avatar.endsWith('.png') || b.avatar.endsWith('.jpg'))"
-            :src="b.avatar.startsWith('http') ? b.avatar : `${ossHost}/${b.avatar}`"
+            v-if="isImageAvatar(b.avatar)"
+            :src="getAbsoluteUrl(b.avatar)"
             class="w-4 h-4 rounded-full object-cover border border-cyan-500/20 flex-shrink-0"
             alt=""
         />
@@ -49,20 +49,7 @@
       </div>
     </div>
 
-    <!-- 🎯 调整一：原地平替原本 50 行硬编码顶栏段落
-         因为弹幕舱本身就是纯黑太空主题，我们把 :is-scrolled 传为 false 激活背景透明效果 -->
-    <AppHeader
-        v-model:dark="isDark"
-        :is-scrolled="false"
-        :is-logged-in="isLoggedIn"
-        :user-info="userInfo"
-        active-category="none"
-        :site-name="configStoreName"
-        :site-logo="configStoreLogo"
-        :get-absolute-url="(path) => (path?.startsWith('http') ? path : `${ossHost}/${path}`)"
-        :handle-logout="handleLogout"
-        :open-user-profile-modal="openUserProfileModal"
-    />
+    <AppHeader :is-scrolled="false" />
 
     <div class="absolute bottom-4 sm:bottom-12 left-0 right-0 z-30 px-3 sm:px-4 flex justify-center">
       <div class="w-full max-w-2xl bg-zinc-900/60 backdrop-blur-xl border border-white/10 p-3 rounded-xl sm:rounded-2xl shadow-2xl relative transition-all hover:border-white/15">
@@ -86,8 +73,8 @@
           <div class="w-full sm:w-auto flex items-center space-x-2.5 px-2.5 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] text-cyan-400 sm:max-w-[150px] truncate">
             <div class="w-5 h-5 rounded-full overflow-hidden border border-cyan-500/30 bg-zinc-950 flex-shrink-0 flex items-center justify-center">
               <img
-                  v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))"
-                  :src="userInfo.avatar.startsWith('http') ? userInfo.avatar : `${ossHost}/${userInfo.avatar}`"
+                  v-if="isImageAvatar(userInfo?.avatar)"
+                  :src="getAbsoluteUrl(userInfo.avatar)"
                   class="w-full h-full object-cover"
                   alt="Avatar"/>
               <span v-else class="text-[10px]">🛸</span>
@@ -118,19 +105,19 @@
 </template>
 
 <script setup>
-import {ref, onMounted, onBeforeUnmount, computed, watch} from 'vue'
-import { useApiFetch, $apiFetch} from '~/composables/useApi.js'
-import {openGlobalAuth, syncAuthWithStorage, useIsLoginState} from "~/composables/userAuth.js"
-import {showToast} from "~/composables/useTost.js";
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { $apiFetch } from '~/composables/useApi.js'
+import { isImageAvatar, openGlobalAuth, syncAuthWithStorage, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
+import { useAssetUrl } from "~/composables/useAssetUrl.js"
+import { showToast } from "~/composables/useTost.js";
 
-const isLoggedIn = computed(()=> useIsLoginState().value)
-const userInfo = useState('global_auth_user_info_data', () => ({ nickname: '', avatar: '🛸'}))
+const isLoggedIn = computed(() => useIsLoginState().value)
+const userInfo = useUserInfoState()
+const { getAbsoluteUrl } = useAssetUrl()
 
-const ossHost = ref('https://aifiee-blog.oss-cn-beijing.aliyuncs.com')
 const submitting = ref(false)
 const barrageContent = ref('')
 
-const isDark = ref(false) // 弹幕页面强制常驻深色心跳状态
 const sysConfig = useSysConfigState()
 
 useSeoMeta({
@@ -138,66 +125,15 @@ useSeoMeta({
   description: () => `在 ${sysConfig.value.siteName || "Fiee's Blog"} 弹幕留言板留下你的足迹与想法。`
 })
 
-// 防止配置尚未就绪时的安全计算属性兜底
-const configStoreName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
-const configStoreLogo = computed(() => sysConfig.value?.siteLogo || "")
-
 const activeBarrages = ref([])
 const serverMessages = ref([])
-
-// 1. 在 script setup 的任意响应式变量定义区域插入：
-// const hoveredId = ref(null)
-
-// 🎯 调整五：暗黑中枢合拢！注入全局拦截，保持皮肤完全在同一个线圈频段
-watch(isDark, (newVal) => {
-  if (typeof window !== 'undefined') {
-    if (newVal) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('blog_theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('blog_theme', 'light')
-    }
-  }
-})
-const checkAuthStatus = () => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('blog_token')
-    const user = localStorage.getItem('blog_userInfo')
-    if (token && user) {
-      userInfo.value = JSON.parse(user)
-    }
-  }
-  // 🎯 调整六：水合追溯缓存，确保归档页在首屏展现时皮肤状态不出戏
-  const savedTheme = localStorage.getItem('blog_theme')
-  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    isDark.value = true
-    document.documentElement.classList.add('dark')
-  }
-}
-
-const allowRegister = ref('1')
-const siteStatus = ref('')
-
-const loadSystemConfig = async () => {
-  try {
-    const configRes = await $apiFetch('/api/v1/public/config/all')
-    localStorage.setItem("config", JSON.stringify(configRes.data))
-    if (configRes && configRes.code === 200 && configRes.data) {
-      if (configRes.data.allowRegister) allowRegister.value = configRes.data.allowRegister
-      if (configRes.data.siteStatus) siteStatus.value = configRes.data.siteStatus
-    }
-  } catch (e) {
-    console.log(e.message)
-  }
-}
 
 const fetchServerMessages = async () => {
   try {
     const res  = await $apiFetch('/api/v1/public/message/list')
     if (res && res.code === 200 && res.data) {
       serverMessages.value = res.data
-    } else {
+    } else if (res?.message) {
       showToast(res.message, 'error')
     }
   } catch (err) {
@@ -206,14 +142,6 @@ const fetchServerMessages = async () => {
       { id: 2, nickname: 'Cyber_Agent', content: '全站 CDN 加速加持，弹幕流动毫无卡顿！', avatar: '🤖' }
     ]
   }
-}
-
-const handleLogout = () => {
-  localStorage.removeItem('blog_token')
-  localStorage.removeItem('blog_userInfo')
-  useIsLoginState().value = false
-  userInfo.value = { nickname: '', avatar: '🛸' }
-  showToast('🔒 选线已安全切断，全栈凭证已卸载。')
 }
 
 
@@ -301,41 +229,24 @@ const launchBarrage = async () => {
       barrageContent.value = ''
       await fetchServerMessages()
     } else {
-      showToast(res.message)
-      if (res.code === 401){
-        localStorage.removeItem('blog_token')
-        localStorage.removeItem('blog_userInfo');
-        useIsLoginState().value = false
-      }
-      showToast(`❌ 发射失败: ${res.message || '网关拒绝'}`)
+      showToast(`❌ 发射失败: ${res?.message || '网关拒绝'}`, 'error')
     }
   } catch (err) {
-    if (err.status === 429 || err.message?.includes('429')) {
-      showToast('⚠️ 信号发射过载：全息多轨道冷却中，请勿频繁刷屏。')
-    } else {
-      console.warn('后端链路连通受限，本地沙箱安全假落库。')
-      createBarrageInstance(userInfo.value.nickname, barrageContent.value.trim(), userInfo.value.avatar, true)
-      showToast('🛸 仿真沙箱广播成功。')
-      barrageContent.value = ''
+    const status = err?.response?.status || err?.statusCode || err?.status
+    if (status === 429 || err?.message?.includes('429')) {
+      showToast('⚠️ 信号发射过载：全息多轨道冷却中，请勿频繁刷屏。', 'warning')
+    } else if (status !== 401) {
+      console.error('弹幕发射请求失败:', err)
+      showToast('❌ 发射失败：网络异常或服务暂不可用，请稍后重试。', 'error')
     }
   } finally {
     submitting.value = false
   }
 }
 
-const checkSiteStatus = ()=>{
-  if (siteStatus?.value!=='1' && siteStatus.value !== ''){
-    navigateTo('/maintenance')
-  }
-}
-
 onMounted(async () => {
-  checkAuthStatus()
   syncAuthWithStorage()
-  const messagesPromise = fetchServerMessages()
-  await loadSystemConfig()
-  checkSiteStatus()
-  await messagesPromise
+  await fetchServerMessages()
   if (serverMessages.value.length > 0) {
     createBarrageInstance(serverMessages.value[0].nickname, serverMessages.value[0].content, serverMessages.value[0].avatar)
   }

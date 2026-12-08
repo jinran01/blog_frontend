@@ -29,7 +29,7 @@
             <div class="relative group cursor-pointer" @click="triggerFileSelect">
               <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-blue-500/20 shadow-md group-hover:border-blue-500 transition-all duration-300 bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
                 <img
-                    v-if="profileForm.avatar && (profileForm.avatar.startsWith('http') || !profileForm.avatar.includes('分'))"
+                    v-if="isImageAvatar(profileForm.avatar)"
                     :src="getAbsoluteUrl(profileForm.avatar)"
                     class="w-full h-full object-cover"
                     alt="Preview Avatar"
@@ -44,18 +44,18 @@
           </div>
 
           <div class="space-y-1.5">
-            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">User_Name / 账户名</label>
+            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">账户名</label>
             <input
-                disabled="disabled"
+                disabled
                 v-model="profileForm.username"
                 type="text"
-                placeholder="请输入新账户名..."
+                placeholder="请输入账户名..."
                 class="w-full bg-slate-100 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800/60 rounded-xl px-4 py-2.5 text-xs text-slate-400 cursor-not-allowed select-none"
             />
           </div>
 
           <div class="space-y-1.5">
-            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Nickname / 平台昵称</label>
+            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">平台昵称</label>
             <input
                 v-model="profileForm.nickname"
                 type="text"
@@ -65,7 +65,7 @@
           </div>
 
           <div class="space-y-1.5">
-            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Mobile_Phone / 手机号</label>
+            <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">手机号</label>
             <input
                 v-model="profileForm.phone"
                 type="text"
@@ -76,7 +76,7 @@
 
           <div class="space-y-1.5">
             <div class="flex justify-between items-center">
-              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Email_Address / 电子邮箱</label>
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">电子邮箱</label>
               <button
                   v-if="globalUserInfo?.email"
                   @click="handleUnbindEmail"
@@ -89,7 +89,7 @@
               <input
                   v-model="profileForm.email"
                   type="email"
-                  placeholder="请输入联络邮箱..."
+                  placeholder="请输入联系邮箱..."
                   class="flex-1 bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
               />
               <button
@@ -98,7 +98,7 @@
                   :disabled="countdown > 0 || codeLoading"
                   class="px-3 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-white rounded-xl text-[11px] font-bold transition-all disabled:opacity-40 min-w-[90px] cursor-pointer"
               >
-                {{ countdown > 0 ? `${countdown}s` : '获取验证码' }}
+                {{ countdown > 0 ? `${countdown}秒` : '获取验证码' }}
               </button>
               <span v-else-if="globalUserInfo?.email" class="px-3 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/40 rounded-xl text-[10px] font-black flex items-center justify-center min-w-[90px]">
                 已安全绑定
@@ -107,7 +107,7 @@
           </div>
 
           <div class="space-y-1.5 animate-matrix-fade" v-if="isEmailChanged && hasSentCode">
-            <label class="block text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">Security_Code / 邮箱验证码</label>
+            <label class="block text-[10px] font-black text-blue-600 dark:text-blue-400 tracking-wider">邮箱验证码</label>
             <input
                 v-model="profileForm.emailCode"
                 type="text"
@@ -136,11 +136,12 @@
 <script setup>
 import { ref, watch, computed, onBeforeUnmount } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
-import { useProfileModalState } from "~/composables/userAuth.js"
+import { isImageAvatar, useProfileModalState } from "~/composables/userAuth.js"
+import { useAssetUrl } from "~/composables/useAssetUrl.js"
 import { showToast } from "~/composables/useTost.js"
 
 const showProfileModal = useProfileModalState()
-const sysConfig = useSysConfigState()
+const { getAbsoluteUrl } = useAssetUrl()
 const submitLoading = ref(false)
 const codeLoading = ref(false)
 const fileInputRef = ref(null)
@@ -221,7 +222,7 @@ const sendEmailCode = async () => {
         }
       }, 1000)
     } else {
-      showToast('发送受限: ' + res.message, 'error')
+      showToast('发送受限: ' + (res?.message || '未知错误'), 'error')
     }
   } catch (err) {
     showToast('🚨 通道猝死：邮件服务器网关单方面重置。', 'error')
@@ -266,7 +267,7 @@ const submitProfileUpdate = async () => {
       globalUserInfo.value = updatedUser
       showProfileModal.value = false
     } else {
-      showToast('更新拒绝: ' + res.message, 'error')
+      showToast('更新拒绝: ' + (res?.message || '未知错误'), 'error')
     }
   } catch (err) {
     showToast('🚨 传输失败：远端套接字断开。', 'error')
@@ -326,11 +327,6 @@ const handleAvatarUpload = async (e) => {
     submitLoading.value = false
     e.target.value = ''
   }
-}
-
-const getAbsoluteUrl = (path) => {
-  if (!path || path.startsWith('http')) return path
-  return `${sysConfig.value.ossHost}/${path}`
 }
 
 onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })

@@ -18,22 +18,22 @@
       </div>
       <div class="flex items-center space-x-2 text-[10px] bg-zinc-900/80 px-3 py-1 rounded-full border border-zinc-800">
         <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
-        <span class="text-amber-500 font-bold tracking-widest uppercase">CLUSTER_MAINTENANCE</span>
+        <span class="text-amber-500 font-bold tracking-widest">系统维护中</span>
       </div>
     </header>
 
     <main class="relative z-10 flex-1 max-w-3xl mx-auto px-6 flex flex-col justify-center items-center text-center space-y-8">
 
       <div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full border border-amber-500/30 bg-amber-500/5 backdrop-blur-sm animate-bounce">
-        <span class="text-[10px] tracking-[0.2em] font-bold text-amber-400 uppercase">🚧 核心信道例行重构升级中</span>
+        <span class="text-[10px] tracking-[0.2em] font-bold text-amber-400">🚧 站点例行升级维护中</span>
       </div>
 
       <div class="space-y-3">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-yellow-500">
-          网站进行维护升级
+          网站正在维护升级
         </h1>
         <p class="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed font-sans">
-          为了提供更高并发的流式交互体验，系统正在进行系统维护升级中，请稍后刷新重连。
+          为了提供更稳定流畅的访问体验，系统正在进行维护升级，请稍后刷新重连。
         </p>
       </div>
 
@@ -43,35 +43,35 @@
           <div class="text-2xl sm:text-3xl font-black text-white tracking-wider tabular-nums">
             {{ formatNum(val) }}
           </div>
-          <div class="text-[9px] text-zinc-500 uppercase tracking-widest mt-1 font-bold">
-            {{ unit }}
+          <div class="text-[10px] text-zinc-500 tracking-widest mt-1 font-bold">
+            {{ unitLabels[unit] }}
           </div>
         </div>
       </div>
 
       <div class="w-full max-w-lg bg-zinc-950/80 border border-zinc-900 rounded-xl p-4 text-left space-y-1.5 shadow-inner">
-        <div class="flex items-center justify-between text-[9px] text-zinc-600 border-b border-zinc-900/60 pb-1.5 mb-2">
-          <span>CONSOLE_STREAM_LOGGER</span>
-          <span>BAUD_RATE: 115200</span>
+        <div class="flex items-center justify-between text-[10px] text-zinc-600 border-b border-zinc-900/60 pb-1.5 mb-2">
+          <span>维护状态日志</span>
+          <span>实时同步中</span>
         </div>
         <div class="space-y-1 text-[11px] font-mono text-zinc-500 leading-normal">
-          <p class="text-zinc-400"><span class="text-amber-500">[WARN]</span> 🟢 Subsystem websocket session pools cutting down safely...</p>
-          <p class="text-zinc-400"><span class="text-purple-500">[INFO]</span> 📡 Database t_chat_message buffer index optimizing...</p>
-          <p class="text-cyan-500 animate-pulse"><span class="text-blue-500">[EXEC]</span> 🚀 Synchronizing Nuxt 4 reactive core state...</p>
-          <p class="text-emerald-400 font-bold"><span class="text-emerald-500">[SUCC]</span> 🏁 All system shards data persistent backup completed.</p>
+          <p class="text-zinc-400"><span class="text-amber-500">[提示]</span> 正在安全断开实时通信连接...</p>
+          <p class="text-zinc-400"><span class="text-purple-500">[信息]</span> 正在优化数据库缓存与索引结构...</p>
+          <p class="text-cyan-500 animate-pulse"><span class="text-blue-500">[执行]</span> 正在同步站点核心配置与页面资源...</p>
+          <p class="text-emerald-400 font-bold"><span class="text-emerald-500">[完成]</span> 全站数据持久化备份已完成。</p>
         </div>
       </div>
 
       <div class="pt-2">
         <button @click="attemptReconnect" class="px-6 py-2.5 bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-500 hover:to-orange-400 text-zinc-950 text-xs font-bold rounded-xl shadow-lg shadow-orange-500/5 transition-all hover:scale-105 active:scale-95 cursor-pointer flex items-center space-x-2">
-          <span>🔄 强制测试重新连接</span>
+          <span>🔄 尝试重新连接</span>
         </button>
       </div>
 
     </main>
 
     <footer class="relative z-10 max-w-7xl mx-auto px-6 w-full h-16 flex items-center justify-center border-t border-zinc-900/40 text-[11px] text-zinc-600 font-mono">
-      <span>© 2026 www.aifiee.cn. All rights reserved.</span>
+      <span>© 2026 www.aifiee.cn · 保留所有权利</span>
     </footer>
 
     <Transition name="toast-fade">
@@ -92,14 +92,21 @@ const toastMessage = ref('')
 const reconnecting = ref(false)
 let toastTimer = null
 
-// 🌟 设定系统维护结束的终止物理时间戳（例如设为 2026年6月25日 00:00:00）
-const targetEndTime = Date.now() + 2 * 60 * 60 * 1000;
+const MAINTENANCE_END_STORAGE_KEY = 'blog_maintenance_end_time'
+let targetEndTime = 0
 const countdown = ref({
   days: 0,
   hours: 0,
   mins: 0,
   secs: 0
 })
+
+const unitLabels = {
+  days: '天',
+  hours: '时',
+  mins: '分',
+  secs: '秒'
+}
 
 let timer = null
 
@@ -155,8 +162,15 @@ const attemptReconnect = async () => {
 }
 
 onMounted(() => {
-  updateCountdownEngine()
   if (typeof window !== 'undefined') {
+    const savedEnd = Number(sessionStorage.getItem(MAINTENANCE_END_STORAGE_KEY))
+    if (savedEnd && savedEnd > Date.now()) {
+      targetEndTime = savedEnd
+    } else {
+      targetEndTime = Date.now() + 2 * 60 * 60 * 1000
+      sessionStorage.setItem(MAINTENANCE_END_STORAGE_KEY, String(targetEndTime))
+    }
+    updateCountdownEngine()
     timer = setInterval(updateCountdownEngine, 1000)
   }
 })

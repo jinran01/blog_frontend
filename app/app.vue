@@ -11,21 +11,35 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { loadSystemConfig, useSysConfigState } from './composables/blogConfig.js'
 import { useApiBase } from './composables/useApi.js'
+import { useTheme } from './composables/useTheme.js'
 
 const route = useRoute()
 const sysConfig = useSysConfigState()
 const apiBase = useApiBase()
+const { initTheme } = useTheme()
 
 // 仅当服务端配置了有效 apiBase 且当前非 /api/ 误命中路径时，才在 SSR 阶段预加载配置
 if (import.meta.server && apiBase.value && !route.path.startsWith('/api/')) {
   await callOnce('global-system-config', loadSystemConfig)
 }
 
-// 客户端挂载时若尚未拉取到配置（例如生产通过 Nginx 代理相对路径 /api），再由浏览器拉取
+// 全局响应式监听站点维护状态，消除异步拉取配置时的竞态条件
+watch(
+  [() => sysConfig.value.siteStatus, () => route.path],
+  ([status, path]) => {
+    if (status && status !== '1' && path !== '/maintenance') {
+      navigateTo('/maintenance')
+    }
+  },
+  { immediate: true }
+)
+
+// 客户端挂载时初始化主题；若尚未拉取到配置（例如生产通过 Nginx 代理相对路径 /api），再由浏览器拉取
 onMounted(() => {
+  initTheme()
   if (!sysConfig.value.ossHost && !sysConfig.value.siteLogo) {
     loadSystemConfig()
   }

@@ -4,7 +4,7 @@
       <!-- 流体科技感 Loading 传感器线圈 -->
       <div class="w-12 h-12 rounded-full border-4 border-purple-500 border-t-transparent animate-spin mx-auto"></div>
       <p class="text-xs text-zinc-400 tracking-wider">
-        📡 安全网关正在解算第三方 OAuth 2.0 授权凭证...
+        📡 正在验证第三方授权登录凭证，请稍候...
       </p>
     </div>
   </div>
@@ -14,7 +14,7 @@
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { $apiFetch } from "~/composables/useApi.js"
-import { consumeAuthRedirect, emitLoginSuccessRefresh, useIsLoginState } from "~/composables/userAuth.js"
+import { consumeAuthRedirect, emitLoginSuccessRefresh, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
 
 const route = useRoute()
 
@@ -24,7 +24,7 @@ onMounted(async () => {
   const state = route.query.state
   const expectedState = sessionStorage.getItem('oauth_state_github')
   sessionStorage.removeItem('oauth_state_github')
-  if (!code || (expectedState && state !== expectedState)) {
+  if (!code || !expectedState || state !== expectedState) {
     navigateTo(consumeAuthRedirect('/'))
     return
   }
@@ -41,6 +41,7 @@ onMounted(async () => {
       // console.log(res.token)
       localStorage.setItem('blog_token', res.data.token)
       localStorage.setItem('blog_userInfo', JSON.stringify(res.data))
+      useUserInfoState().value = res.data
       useIsLoginState().value = true
       emitLoginSuccessRefresh()
 

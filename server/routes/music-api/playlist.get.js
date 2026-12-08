@@ -3,6 +3,8 @@ import { useRuntimeConfig } from '#imports'
 
 const CACHE_TTL_MS = 15 * 60 * 1000 // 15 分钟内存缓存，降低第三方公益节点请求频率
 const MAX_TRACKS = 20
+const ALLOWED_SERVERS = new Set(['netease', 'tencent', 'kugou', 'xiami', 'baidu'])
+const PLAYLIST_ID_REGEX = /^\d{1,20}$/
 
 const FALLBACK_TRACKS = [
   {
@@ -29,7 +31,7 @@ const normalizeTracks = (rawList) => {
   return rawList
     .map((item) => ({
       title: String(item?.name || item?.title || '未知曲目').trim(),
-      artist: String(item?.artist || item?.author || 'Unknown').trim(),
+      artist: String(item?.artist || item?.author || '未知歌手').trim(),
       url: String(item?.url || '').trim(),
       cover: String(item?.pic || item?.cover || '').trim(),
       lrc: String(item?.lrc || '').trim()
@@ -42,8 +44,14 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   const query = getQuery(event)
 
-  const server = String(query.server || config.public.musicServer || 'netease').trim()
-  const playlistId = String(query.id || config.public.musicPlaylistId || '3778678').trim()
+  const defaultServer = String(config.public.musicServer || 'netease').trim().toLowerCase()
+  const defaultPlaylistId = String(config.public.musicPlaylistId || '3778678').trim()
+
+  const rawServer = String(query.server || '').trim().toLowerCase()
+  const rawPlaylistId = String(query.id || '').trim()
+
+  const server = ALLOWED_SERVERS.has(rawServer) ? rawServer : (ALLOWED_SERVERS.has(defaultServer) ? defaultServer : 'netease')
+  const playlistId = PLAYLIST_ID_REGEX.test(rawPlaylistId) ? rawPlaylistId : defaultPlaylistId
   const cacheKey = `${server}:${playlistId}`
 
   const cached = playlistCache.get(cacheKey)
@@ -72,6 +80,7 @@ export default defineEventHandler(async (event) => {
           id: playlistId
         },
         timeout: 4500,
+        redirect: 'error',
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; BlogPortal/1.0)'
         }

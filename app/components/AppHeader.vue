@@ -64,7 +64,7 @@
             <input
                 v-model="searchKeyword"
                 type="text"
-                placeholder="搜索文章矩阵... (Enter)"
+                placeholder="搜索文章...（回车）"
                 @keyup.enter="triggerSearch"
                 :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800/80 border-slate-200 dark:border-zinc-700/60 text-slate-900 dark:text-zinc-100' : 'bg-white/10 border-white/10 text-white placeholder-white/50 backdrop-blur-sm focus:bg-white/20']"
                 class="w-40 focus:w-60 px-3 py-1.5 rounded-xl border text-xs transition-all duration-300 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400 font-sans shadow-inner"
@@ -100,7 +100,7 @@
             >
               <span class="inline-flex items-center gap-1.5 min-w-0 cursor-pointer select-none" @click="openUserProfileModal()">
                 <img
-                    v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))"
+                    v-if="isImageAvatar(userInfo?.avatar)"
                     :src="getAbsoluteUrl(userInfo.avatar)"
                     class="w-5 h-5 rounded-full object-cover border border-blue-500/20 flex-shrink-0"
                     alt="User Avatar"
@@ -187,7 +187,7 @@
 
             <div v-else class="space-y-4">
               <div @click="openUserProfileModal()" class="flex items-center space-x-3 bg-slate-50/80 dark:bg-zinc-950/40 p-3.5 rounded-xl border border-slate-100 dark:border-zinc-800/60 shadow-inner relative overflow-hidden">
-                <img v-if="userInfo.avatar && (userInfo.avatar.startsWith('http') || !userInfo.avatar.includes('分'))" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm" alt="Avatar"/>
+                <img v-if="isImageAvatar(userInfo?.avatar)" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm" alt="Avatar"/>
                 <span v-else class="text-2xl">{{ userInfo.avatar || '🛸' }}</span>
                 <div class="truncate flex-1">
                   <div class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide">{{ userInfo.nickname }}</div>
@@ -226,8 +226,8 @@
                   class="w-full bg-transparent border-none text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none"
               />
             </div>
-            <button @click="closeSearchModal" class="text-[10px] font-mono border border-slate-200 dark:border-zinc-800 px-2 py-0.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-rose-500 dark:hover:text-rose-400 transition-colors">
-              ESC
+            <button @click="closeSearchModal" class="text-[10px] font-mono border border-slate-200 dark:border-zinc-800 px-2 py-0.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer">
+              关闭
             </button>
           </div>
 
@@ -281,11 +281,31 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { openGlobalAuth } from "~/composables/userAuth.js"
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { $apiFetch } from "~/composables/useApi.js"
+import { useSysConfigState } from "~/composables/blogConfig.js"
+import { useTheme } from "~/composables/useTheme.js"
+import { useAssetUrl } from "~/composables/useAssetUrl.js"
+import { isImageAvatar, logoutUser, openGlobalAuth, openUserProfileModal, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
 import { sanitizeSearchHighlight } from "~/utils/sanitize.js"
 
 const router = useRouter()
+
+defineEmits(['category-select'])
+
+const props = defineProps({
+  isScrolled: { type: Boolean, default: true },
+  activeCategory: { type: String, default: 'none' }
+})
+
+const sysConfig = useSysConfigState()
+const { isDark: localDark } = useTheme()
+const { getAbsoluteUrl } = useAssetUrl()
+const isLoggedIn = computed(() => useIsLoginState().value)
+const userInfo = useUserInfoState()
+const siteName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
+const siteLogo = computed(() => sysConfig.value?.siteLogo || '')
+const handleLogout = () => logoutUser('🔒 凭证已安全卸载。')
 
 // 📡 搜索与弹窗专用响应式状态机
 const searchKeyword = ref('')
@@ -293,18 +313,6 @@ const modalSearchKeyword = ref('')
 const isSearchModalOpen = ref(false)
 const isSearchLoading = ref(false)
 const searchResults = ref([])
-
-const props = defineProps({
-  isScrolled: Boolean,
-  isLoggedIn: Boolean,
-  userInfo: Object,
-  activeCategory: String,
-  siteName: String,
-  siteLogo: String,
-  getAbsoluteUrl: Function,
-  handleLogout: Function,
-  openUserProfileModal: Function
-})
 
 // 📡 异步执行穿透 ES 的全文网络流检索
 const executeSearchStream = async (keyword) => {
@@ -380,6 +388,5 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 
-const localDark = defineModel('dark', { type: Boolean, default: false })
 const isMobileMenuExpanded = ref(false)
 </script>

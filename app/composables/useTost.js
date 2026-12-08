@@ -9,6 +9,7 @@ let toastTimer = null
 
 // 🚀 2. 封装一键开箱发射器（任意组件/页面直接调用此方法即可）
 export const showToast = (message, type = 'success') => {
+    if (!import.meta.client) return
     const toast = useToastState()
 
     if (toastTimer) {

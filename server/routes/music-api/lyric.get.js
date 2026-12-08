@@ -50,6 +50,7 @@ export default defineEventHandler(async (event) => {
       method: 'GET',
       responseType: 'text',
       timeout: 4000,
+      redirect: 'error',
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; BlogPortal/1.0)'
       }

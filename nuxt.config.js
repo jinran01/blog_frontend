@@ -15,12 +15,8 @@ export default defineNuxtConfig({
         }
     },
     modules: [
-        '@nuxtjs/tailwindcss',
-        // '@nuxtjs/color-mode' // 确保添加此行
+        '@nuxtjs/tailwindcss'
     ],
-    colorMode: {
-        classSuffix: '' // 关键点：设置为 '' 后，Tailwind 的 dark: 模式会自动生效
-    },
     app: {
         head: {
             // 1. 锁死整站全局默认标题

@@ -1,18 +1,7 @@
 <template>
   <div class="min-h-screen bg-slate-50 dark:bg-[#030408] text-slate-900 dark:text-zinc-100 font-mono flex flex-col justify-between transition-colors duration-500">
 
-    <AppHeader
-        v-model:dark="isDark"
-        :is-scrolled="true"
-        :is-logged-in="isLoggedIn"
-        :user-info="userInfo"
-        active-category="none"
-        :site-name="sysConfig.siteName"
-        :site-logo="sysConfig.siteLogo"
-        :get-absolute-url="getAbsoluteUrl"
-        :handle-logout="handleLogout"
-        :open-user-profile-modal="openUserProfileModal"
-    />
+    <AppHeader />
 
     <div class="h-16 w-full"></div>
 
@@ -53,7 +42,7 @@
         <a
             v-for="friend in friendsList"
             :key="friend.id"
-            :href="friend.linkUrl"
+            :href="getSafeLinkUrl(friend.linkUrl)"
             target="_blank"
             rel="noopener noreferrer"
             class="group relative bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 hover:border-purple-500/30 dark:hover:border-purple-400/30 rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 flex items-start space-x-4 overflow-hidden"
@@ -139,41 +128,31 @@
           </div>
 
           <div class="lg:col-span-8 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-zinc-800/60 pt-6 lg:pt-0 lg:pl-8 flex flex-col justify-between">
-<!--            <div v-if="!isLoggedIn" class="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800 animate-matrix-fade">-->
-            <!--永远为false-->
-            <div v-if="false" class="h-full flex flex-col items-center justify-center text-center p-6 bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-zinc-800 animate-matrix-fade">
-
-              <span class="text-xl mb-2">🔒</span>
-              <p class="text-xs font-bold text-slate-800 dark:text-zinc-300 mb-3 font-mono">[接入信道已上锁 ]</p>
-              <p class="text-[11px] text-slate-400 max-w-sm mb-4 font-sans leading-normal">为了防范恶意的网络爬虫，申请接入友链节点前请先取得本站的全局通行身份牌。</p>
-              <button @click="openGlobalAuth(true)" class="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-[11px] rounded-xl shadow-md shadow-purple-500/10 cursor-pointer active:scale-95 transition-all font-mono tracking-widest">[ 前往登录 ]</button>
-            </div>
-
-            <div v-else class="space-y-4 font-mono">
+            <div class="space-y-4 font-mono">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="space-y-1">
-                  <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider">Site Name / 站点名称</label>
-                  <input v-model="friendForm.linkName" type="text" placeholder="例如: Fiee's Blog" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
+                  <label class="block text-[10px] font-black text-slate-400 tracking-wider">站点名称</label>
+                  <input v-model="friendForm.linkName" type="text" placeholder="例如：Fiee's Blog" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
                 </div>
                 <div class="space-y-1">
-                  <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider">Site URL / 站点网址</label>
-                  <input v-model="friendForm.linkUrl" type="text" placeholder="例如: https://www.aifiee.cn" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
+                  <label class="block text-[10px] font-black text-slate-400 tracking-wider">站点网址</label>
+                  <input v-model="friendForm.linkUrl" type="text" placeholder="例如：https://www.aifiee.cn" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
                 </div>
               </div>
 
               <div class="space-y-1">
-                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider">Avatar URL / 标识头像链接</label>
-                <input v-model="friendForm.linkAvatar" type="text" placeholder="例如: https://www.aifiee.cn/logo.png" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
+                <label class="block text-[10px] font-black text-slate-400 tracking-wider">站点头像链接</label>
+                <input v-model="friendForm.linkAvatar" type="text" placeholder="例如：https://www.aifiee.cn/logo.png" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
               </div>
 
               <div class="space-y-1">
-                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider">Email Address / 联络邮箱凭证</label>
-                <input v-model="friendForm.email" type="email" placeholder="例如: admin@geek.com" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
+                <label class="block text-[10px] font-black text-slate-400 tracking-wider">联系邮箱</label>
+                <input v-model="friendForm.email" type="email" placeholder="例如：admin@example.com" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors" />
               </div>
 
               <div class="space-y-1">
-                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider">Description / 节点简介描述</label>
-                <textarea v-model="friendForm.linkIntro" rows="2" placeholder="请输入一句话简介（15-50字以内最契合网格阵列...）" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors resize-none font-sans leading-normal"></textarea>
+                <label class="block text-[10px] font-black text-slate-400 tracking-wider">站点简介</label>
+                <textarea v-model="friendForm.linkIntro" rows="2" placeholder="请输入一句话简介（15-50字以内展示效果最佳...）" class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-purple-500 transition-colors resize-none font-sans leading-normal"></textarea>
               </div>
 
               <div class="pt-1 text-right">
@@ -189,7 +168,7 @@
         <div class="mt-8 pt-6 border-t border-slate-100 dark:border-zinc-800/60 space-y-5">
           <div class="space-y-1.5">
             <p class="font-bold text-slate-800 dark:text-zinc-300 flex items-center text-xs">
-              <span class="w-1 h-3 bg-purple-500 rounded-sm mr-1.5"></span>须知 // NOTICE
+              <span class="w-1 h-3 bg-purple-500 rounded-sm mr-1.5"></span>友链须知
             </p>
             <p class="text-[11px] text-slate-500 dark:text-zinc-400 font-sans leading-relaxed pl-2.5">
               本站严格遵守中华人民共和国法律。本着信任原则，站长在力所能及的范围内，会通过标题过滤、友圈抽检等手段筛查风险。由于部分站点未备案或未实名，若发现任何违规节点，请立刻前往留言板或者联系站长举报，系统控制舱将静默执行永久拉黑与隔离。
@@ -216,30 +195,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { $apiFetch, useApiBase } from "~/composables/useApi.js"
-import { openGlobalAuth, openUserProfileModal, syncAuthWithStorage, useIsLoginState } from "~/composables/userAuth.js"
+import { syncAuthWithStorage } from "~/composables/userAuth.js"
+import { useAssetUrl } from "~/composables/useAssetUrl.js"
 import { showToast } from "~/composables/useTost.js"
 
-// 🎯 调整四：无用状态直接蒸发，isMobileMenuExpanded 已经交由子组件内部管理
-const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸' }))
-const isDark = ref(false)
-
-// 🎯 调整五：暗黑中枢激活！注入全局 watch 翻转，和主页保持完全对齐
-watch(isDark, (newVal) => {
-  if (typeof window !== 'undefined') {
-    if (newVal) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('blog_theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('blog_theme', 'light')
-    }
-  }
-})
-
+const { getAbsoluteUrl } = useAssetUrl()
+const getSafeLinkUrl = (url) => {
+  if (!url || typeof url !== 'string') return '#'
+  const trimmed = url.trim()
+  return /^https?:\/\//i.test(trimmed) ? trimmed : '#'
+}
 const sysConfig = useSysConfigState()
-const isLoggedIn = computed(() => useIsLoginState().value)
 
 useSeoMeta({
   title: () => `友情链接 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
@@ -289,7 +257,7 @@ const submitFriendApply = async () => {
   }
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailRegex.test(friendForm.value.email.trim())) {
-    showToast('校验failed：请输入合法的电子邮箱格式凭证。', 'warning')
+    showToast('校验失败：请输入合法的电子邮箱格式。', 'warning')
     return
   }
 
@@ -310,40 +278,11 @@ const submitFriendApply = async () => {
   }
 }
 
-const handleLogout = () => {
-  localStorage.removeItem('blog_token')
-  localStorage.removeItem('blog_userInfo')
-  useIsLoginState().value = false
-  userInfo.value = { username: '', avatar: '🛸', role: '' }
-  showToast('🔒 凭证已安全卸载。', 'success')
-}
-
-const getAbsoluteUrl = (path) => {
-  if (!path || path.startsWith('http')) return path
-  return `${sysConfig.value.ossHost}/${path}`
-}
-
 const handleAvatarError = (event) => {
   event.target.onerror = null
   event.target.src = '/logo.png'
 }
 
-const checkLocalAuth = () => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('blog_token')
-    const user = localStorage.getItem('blog_userInfo')
-    if (token && user) {
-      userInfo.value = JSON.parse(user)
-    }
-
-    // 🎯 调整七：初始化挂载时完美追溯历史皮肤状态
-    const savedTheme = localStorage.getItem('blog_theme')
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      isDark.value = true
-      document.documentElement.classList.add('dark')
-    }
-  }
-}
 // ⚡ 极客剪贴板快速分流器
 const copyText = (text) => {
   if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -367,7 +306,6 @@ const scrollToApplySection = () => {
   }
 }
 onMounted(() => {
-  checkLocalAuth()
   syncAuthWithStorage()
   if (isFriendsFallback.value || friendsList.value.length === 0) {
     refreshFriends()
