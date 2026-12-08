@@ -16,13 +16,31 @@
         </div>
 
         <div ref="chatMsgPoolRef"
+             @scroll.passive="handleChatScroll"
              class="flex-1 overflow-y-auto pr-1 space-y-3 max-h-[310px] sm:max-h-[350px] custom-scrollbar">
-          <div v-if="chatMessages.length === 0"
+          <div v-if="isLoadingHistory && chatMessages.length === 0"
+               class="h-full min-h-[160px] flex flex-col items-center justify-center text-center text-xs text-slate-400 dark:text-zinc-500 space-y-1.5 font-sans">
+            <span class="animate-spin text-base">⏳</span>
+            <span>正在加载聊天记录...</span>
+          </div>
+          <div v-else-if="chatMessages.length === 0"
                class="h-full min-h-[160px] flex flex-col items-center justify-center text-center text-xs text-slate-400 dark:text-zinc-500 space-y-1.5 font-sans">
             <span class="text-xl opacity-70">💬</span>
             <span>{{ isLoggedIn ? '暂无聊天记录，快来发起第一条消息吧' : '暂无聊天记录，登录后即可参与实时互动' }}</span>
           </div>
-          <div v-for="msg in chatMessages" :key="msg.id" class="text-xs space-y-0.5">
+          <template v-else>
+            <div class="flex items-center justify-center py-1 text-[10px] text-slate-400 dark:text-zinc-500 select-none">
+              <span v-if="isLoadingOlderHistory" class="animate-pulse text-purple-500">⚡ 正在加载更早消息...</span>
+              <button
+                  v-else-if="hasMoreHistory"
+                  @click="loadOlderChatHistory"
+                  class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800/80 hover:text-purple-500 transition-colors cursor-pointer"
+              >
+                ↑ 加载更早消息
+              </button>
+              <span v-else-if="hasLoadedInitialHistory" class="opacity-60">— 已展示全部历史消息 —</span>
+            </div>
+            <div v-for="msg in chatMessages" :key="msg.id" class="text-xs space-y-0.5">
             <div class="flex justify-between items-center text-[9px] text-slate-400">
               <span class="font-bold text-slate-600 dark:text-zinc-400">@{{ msg.username }}</span>
               <span>{{ msg.time ? msg.time : msg.createTime }}</span>
@@ -77,6 +95,7 @@
               </div>
             </div>
           </div>
+          </template>
         </div>
 
         <div v-if="isLoggedIn" class="relative" ref="emojiContainerRef">
@@ -172,8 +191,14 @@ const chatMsgPoolRef = ref(null)
 const currentlyPlayingUrl = ref(null)
 const emojiList = ref(baseEmojiList)
 
-const MAX_CHAT_MESSAGES = 200
+const MAX_CHAT_MESSAGES = 300
+const HISTORY_PAGE_SIZE = 20
 const chatMessages = ref([])
+const hasLoadedInitialHistory = ref(false)
+const isLoadingHistory = ref(false)
+const isLoadingOlderHistory = ref(false)
+const hasMoreHistory = ref(false)
+const nextBeforeId = ref(null)
 
 let wsInstance = null
 let wsReconnectTimer = null
@@ -191,30 +216,136 @@ const handleClickOutside = (event) => {
   }
 }
 
-const loadChatHistory = async () => {
+const resetHistoryState = () => {
+  chatMessages.value = []
+  hasLoadedInitialHistory.value = false
+  isLoadingHistory.value = false
+  isLoadingOlderHistory.value = false
+  hasMoreHistory.value = false
+  nextBeforeId.value = null
+}
+
+const parseHistoryResponse = (data) => {
+  if (Array.isArray(data)) {
+    return { records: data, hasMore: false, nextBeforeId: null }
+  }
+  const records = Array.isArray(data?.records) ? data.records : []
+  const hasMore = Boolean(data?.hasMore)
+  const cursor = data?.nextBeforeId ?? (hasMore && records.length > 0 ? records[0]?.id ?? null : null)
+  return { records, hasMore, nextBeforeId: cursor }
+}
+
+const mergeUniqueMessages = (existing, incoming, mode = 'append') => {
+  const seenIds = new Set(existing.map(m => m?.id).filter(id => id !== undefined && id !== null))
+  const uniqueIncoming = incoming.filter((m) => {
+    if (m?.id === undefined || m?.id === null) return true
+    if (seenIds.has(m.id)) return false
+    seenIds.add(m.id)
+    return true
+  })
+  return mode === 'prepend'
+    ? [...uniqueIncoming, ...existing]
+    : [...existing, ...uniqueIncoming]
+}
+
+const scrollToBottom = (smooth = false) => {
+  nextTick(() => {
+    const el = chatMsgPoolRef.value
+    if (!el) return
+    if (smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    } else {
+      el.scrollTop = el.scrollHeight
+    }
+  })
+}
+
+const loadChatHistory = async (force = false) => {
+  if (isLoadingHistory.value) return
+  if (hasLoadedInitialHistory.value && !force) {
+    scrollToBottom(false)
+    return
+  }
+  isLoadingHistory.value = true
   try {
-    const res = await $apiFetch('/api/v1/chat/history', { skipAuthRedirect: true })
+    const res = await $apiFetch('/api/v1/chat/history', {
+      query: { size: HISTORY_PAGE_SIZE },
+      skipAuthRedirect: true
+    })
     if (res && res.code === 200) {
-      const list = Array.isArray(res.data) ? res.data : []
-      chatMessages.value = list.slice(-MAX_CHAT_MESSAGES)
+      const { records, hasMore, nextBeforeId: cursor } = parseHistoryResponse(res.data)
+      chatMessages.value = force
+        ? records.slice(-MAX_CHAT_MESSAGES)
+        : mergeUniqueMessages(chatMessages.value, records, 'prepend').slice(-MAX_CHAT_MESSAGES)
+      hasMoreHistory.value = hasMore
+      nextBeforeId.value = cursor
+      hasLoadedInitialHistory.value = true
     } else if (res?.message && res?.code !== 401) {
       showToast(res.message, 'error')
     }
   } catch (e) {
     console.warn('读取历史聊天记录受限')
+  } finally {
+    isLoadingHistory.value = false
   }
-  nextTick(() => {
-    if (chatMsgPoolRef.value) {
-      chatMsgPoolRef.value.scrollTop = chatMsgPoolRef.value.scrollHeight
+  scrollToBottom(false)
+}
+
+const loadOlderChatHistory = async () => {
+  if (isLoadingOlderHistory.value || isLoadingHistory.value || !hasMoreHistory.value || nextBeforeId.value == null) {
+    return
+  }
+  const el = chatMsgPoolRef.value
+  const prevScrollHeight = el ? el.scrollHeight : 0
+  const prevScrollTop = el ? el.scrollTop : 0
+
+  isLoadingOlderHistory.value = true
+  try {
+    const res = await $apiFetch('/api/v1/chat/history', {
+      query: {
+        beforeId: nextBeforeId.value,
+        size: HISTORY_PAGE_SIZE
+      },
+      skipAuthRedirect: true
+    })
+    if (res && res.code === 200) {
+      const { records, hasMore, nextBeforeId: cursor } = parseHistoryResponse(res.data)
+      if (records.length > 0) {
+        chatMessages.value = mergeUniqueMessages(chatMessages.value, records, 'prepend')
+        if (chatMessages.value.length > MAX_CHAT_MESSAGES) {
+          chatMessages.value = chatMessages.value.slice(0, MAX_CHAT_MESSAGES)
+        }
+      }
+      hasMoreHistory.value = hasMore && records.length > 0
+      nextBeforeId.value = hasMoreHistory.value ? cursor : null
+
+      await nextTick()
+      if (el) {
+        el.scrollTop = prevScrollTop + (el.scrollHeight - prevScrollHeight)
+      }
+    } else if (res?.message && res?.code !== 401) {
+      showToast(res.message, 'error')
     }
-  })
+  } catch (e) {
+    console.warn('加载更早聊天记录失败')
+  } finally {
+    isLoadingOlderHistory.value = false
+  }
+}
+
+const handleChatScroll = () => {
+  const el = chatMsgPoolRef.value
+  if (!el) return
+  if (el.scrollTop <= 36 && hasMoreHistory.value && !isLoadingOlderHistory.value && !isLoadingHistory.value) {
+    loadOlderChatHistory()
+  }
 }
 
 const toggleChatPanel = async () => {
   isChatExpanded.value = !isChatExpanded.value
   if (isChatExpanded.value) {
     connectWebSocket()
-    await loadChatHistory()
+    await loadChatHistory(false)
   }
 }
 
@@ -277,15 +408,11 @@ const connectWebSocket = (forceReconnect = false) => {
         }
         return
       }
-      chatMessages.value.push(dataPayload)
+      chatMessages.value = mergeUniqueMessages(chatMessages.value, [dataPayload], 'append')
       if (chatMessages.value.length > MAX_CHAT_MESSAGES) {
         chatMessages.value.splice(0, chatMessages.value.length - MAX_CHAT_MESSAGES)
       }
-      nextTick(() => {
-        if (chatMsgPoolRef.value) {
-          chatMsgPoolRef.value.scrollTo({ top: chatMsgPoolRef.value.scrollHeight, behavior: 'smooth' })
-        }
-      })
+      scrollToBottom(true)
     } catch (e) {
       console.error('消息解析错误')
     }
@@ -301,13 +428,16 @@ const connectWebSocket = (forceReconnect = false) => {
 
 watch(isLoggedIn, async (loggedIn) => {
   if (!import.meta.client) return
-  if (isChatExpanded.value || wsInstance) {
-    connectWebSocket(true)
-  }
-  if (loggedIn && isChatExpanded.value) {
-    await loadChatHistory()
-  } else if (!loggedIn) {
-    chatMessages.value = []
+  if (loggedIn) {
+    if (isChatExpanded.value || wsInstance) {
+      connectWebSocket(true)
+    }
+    if (isChatExpanded.value) {
+      await loadChatHistory(true)
+    }
+  } else {
+    closeWebSocket()
+    resetHistoryState()
   }
 })
 
@@ -426,7 +556,13 @@ const stopVoiceRecord = () => {
 const cancelVoiceRecord = () => {
   if (mediaRecorder && isRecordingVoice.value) {
     isRecordingVoice.value = false
+    mediaRecorder.ondataavailable = null
+    mediaRecorder.onstop = null
+    if (mediaRecorder.state !== 'inactive') {
+      try { mediaRecorder.stop() } catch {}
+    }
     mediaRecorder.stream.getTracks().forEach(track => track.stop())
+    audioChunks = []
     mediaRecorder = null
     showToast('🛑 录制已紧急中断取消。')
   }
@@ -479,6 +615,8 @@ onBeforeUnmount(() => {
     wsInstance = null
   }
   if (mediaRecorder) {
+    mediaRecorder.ondataavailable = null
+    mediaRecorder.onstop = null
     mediaRecorder.stream?.getTracks().forEach(track => track.stop())
     mediaRecorder = null
   }

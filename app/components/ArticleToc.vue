@@ -34,34 +34,36 @@
     </div>
   </div>
 
-  <!-- 移动端目录抽屉 -->
-  <transition name="fade">
-    <div v-if="mobileOpen" class="fixed inset-0 z-[90] lg:hidden">
-      <div class="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm" @click="mobileOpen = false"></div>
-      <div class="absolute left-4 right-4 bottom-24 max-h-[58vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-900 px-4 py-3">
-          <div class="text-xs font-black tracking-widest text-zinc-500 dark:text-zinc-400">文章目录</div>
-          <button @click="mobileOpen = false"
-                  class="rounded-xl border border-zinc-200 dark:border-zinc-800 px-2 py-1 text-[10px] font-bold text-zinc-400 hover:text-rose-500 cursor-pointer">
-            关闭
-          </button>
-        </div>
-        <div class="max-h-[46vh] overflow-y-auto p-4">
-          <MdCatalog
-              v-if="hasContent"
-              :editor-id="editorId"
-              scroll-element="html"
-              :scroll-element-offset-top="scrollOffset"
-              :offset-top="activeOffset"
-              class="custom-md-catalog"
-              @click="mobileOpen = false; syncCatalogActiveAfterClick()"/>
-          <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-8 text-center text-xs text-zinc-400">
-            目录正在同步
+  <!-- 移动端目录抽屉（Teleport 到 body 避免受父级层叠上下文影响） -->
+  <Teleport to="body">
+    <transition name="fade">
+      <div v-if="mobileOpen" class="fixed inset-0 z-[90] lg:hidden">
+        <div class="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm" @click="mobileOpen = false"></div>
+        <div class="absolute left-4 right-4 bottom-24 max-h-[58vh] overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-900 px-4 py-3">
+            <div class="text-xs font-black tracking-widest text-zinc-500 dark:text-zinc-400">文章目录</div>
+            <button @click="mobileOpen = false"
+                    class="rounded-xl border border-zinc-200 dark:border-zinc-800 px-2 py-1 text-[10px] font-bold text-zinc-400 hover:text-rose-500 cursor-pointer">
+              关闭
+            </button>
+          </div>
+          <div class="max-h-[46vh] overflow-y-auto p-4">
+            <MdCatalog
+                v-if="hasContent"
+                :editor-id="editorId"
+                scroll-element="html"
+                :scroll-element-offset-top="scrollOffset"
+                :offset-top="activeOffset"
+                class="custom-md-catalog"
+                @click="mobileOpen = false; syncCatalogActiveAfterClick()"/>
+            <div v-else class="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-900 bg-zinc-50/50 dark:bg-zinc-900/30 px-4 py-8 text-center text-xs text-zinc-400">
+              目录正在同步
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </transition>
+    </transition>
+  </Teleport>
 </template>
 
 <script setup>

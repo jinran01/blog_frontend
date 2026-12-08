@@ -9,11 +9,11 @@
         <div class="absolute -top-1 -left-1 w-3 h-3 border-t-2 border-l-2 border-blue-600"></div>
         <div class="absolute -bottom-1 -right-1 w-3 h-3 border-b-2 border-r-2 border-blue-600"></div>
 
-        <div class="flex justify-between items-center border-b border-slate-200 dark:border-zinc-800 pb-4 mb-6 font-mono select-none">
+        <div class="flex justify-between items-center border-b border-slate-200 dark:border-zinc-800 pb-4 mb-4 font-mono select-none">
           <div class="flex items-center space-x-2.5">
             <span class="w-1.5 h-4 bg-blue-600 rounded-sm"></span>
             <h3 class="text-sm font-black tracking-[0.15em] text-slate-950 dark:text-zinc-100 uppercase">
-              个人资料
+              个人中心
             </h3>
           </div>
           <button
@@ -24,7 +24,26 @@
           </button>
         </div>
 
-        <div class="space-y-4 font-mono text-xs">
+        <!-- 顶部 Tab 切换：基本资料 / 账号安全 -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 mb-5 rounded-xl bg-slate-100 dark:bg-zinc-950 border border-slate-200/70 dark:border-zinc-800 font-mono text-xs select-none">
+          <button
+              @click="activeTab = 'profile'"
+              :class="activeTab === 'profile' ? 'bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'"
+              class="py-2 rounded-lg font-bold transition-all cursor-pointer"
+          >
+            基本资料
+          </button>
+          <button
+              @click="activeTab = 'security'"
+              :class="activeTab === 'security' ? 'bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'"
+              class="py-2 rounded-lg font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>账号安全</span>
+            <span v-if="hasPassword === false" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" title="尚未设置本地登录密码"></span>
+          </button>
+        </div>
+
+        <div v-if="activeTab === 'profile'" class="space-y-4 font-mono text-xs">
           <div class="flex flex-col items-center justify-center space-y-3 pb-2 border-b border-dashed border-slate-100 dark:border-zinc-800/60">
             <div class="relative group cursor-pointer" @click="triggerFileSelect">
               <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-blue-500/20 shadow-md group-hover:border-blue-500 transition-all duration-300 bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
@@ -128,6 +147,116 @@
             </button>
           </div>
         </div>
+
+        <!-- 账号安全 Tab：按 hasPassword 分支渲染 -->
+        <div v-else class="space-y-4 font-mono text-xs">
+          <div v-if="profileLoading" class="py-10 text-center text-slate-400 dark:text-zinc-500 space-y-2">
+            <div class="w-5 h-5 mx-auto rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
+            <div>正在同步账号安全状态...</div>
+          </div>
+
+          <!-- 分支 A：第三方快捷登录用户，首次设置登录账号与初始密码 -->
+          <template v-else-if="hasPassword === false">
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-[11px] text-amber-700 dark:text-amber-300 font-sans leading-relaxed">
+              您当前通过第三方快捷登录，设置登录账号和密码后，也可直接使用用户名/邮箱 + 密码登录；原 QQ / GitHub 一键登录仍保持绑定。
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">登录用户名（可选）</label>
+              <input
+                  v-model="initialCredForm.username"
+                  type="text"
+                  maxlength="32"
+                  placeholder="4~32位字母/数字/下划线/短横线，留空保留当前"
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+              <p class="text-[10px] text-slate-400 dark:text-zinc-500 font-sans">
+                仅首次设置密码时可顺便修改登录用户名，支持 4~32 位字母、数字、下划线或短横线。
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">设置登录密码</label>
+              <input
+                  v-model="initialCredForm.newPassword"
+                  type="password"
+                  maxlength="20"
+                  placeholder="请输入 6~20 位登录密码..."
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">确认密码</label>
+              <input
+                  v-model="initialCredForm.confirmPassword"
+                  type="password"
+                  maxlength="20"
+                  placeholder="请再次输入登录密码..."
+                  @keyup.enter="submitInitialCredentials"
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            <div class="pt-2">
+              <button
+                  @click="submitInitialCredentials"
+                  :disabled="securityLoading"
+                  class="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 rounded-xl font-black tracking-widest transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer shadow-md shadow-amber-500/20"
+              >
+                <span v-if="securityLoading" class="w-3 h-3 rounded-full border-2 border-zinc-950 border-t-transparent animate-spin"></span>
+                <span>保存登录凭证</span>
+              </button>
+            </div>
+          </template>
+
+          <!-- 分支 B：已设置密码用户，走常规修改密码流程 -->
+          <template v-else>
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">原密码</label>
+              <input
+                  v-model="passwordForm.oldPassword"
+                  type="password"
+                  placeholder="请输入当前登录密码..."
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">新密码</label>
+              <input
+                  v-model="passwordForm.newPassword"
+                  type="password"
+                  maxlength="20"
+                  placeholder="请输入 6~20 位新密码..."
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">确认新密码</label>
+              <input
+                  v-model="passwordForm.confirmPassword"
+                  type="password"
+                  maxlength="20"
+                  placeholder="请再次输入新密码..."
+                  @keyup.enter="submitPasswordChange"
+                  class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+            </div>
+
+            <div class="pt-2">
+              <button
+                  @click="submitPasswordChange"
+                  :disabled="securityLoading"
+                  class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold tracking-widest transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer shadow-md shadow-blue-500/20"
+              >
+                <span v-if="securityLoading" class="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                <span>修改密码</span>
+              </button>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </transition>
@@ -136,13 +265,16 @@
 <script setup>
 import { ref, watch, computed, onBeforeUnmount } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
-import { isImageAvatar, useProfileModalState } from "~/composables/userAuth.js"
+import { isImageAvatar, logoutUser, openGlobalAuth, useProfileModalState } from "~/composables/userAuth.js"
 import { useAssetUrl } from "~/composables/useAssetUrl.js"
 import { showToast } from "~/composables/useTost.js"
 
 const showProfileModal = useProfileModalState()
 const { getAbsoluteUrl } = useAssetUrl()
+const activeTab = ref('profile')
+const profileLoading = ref(false)
 const submitLoading = ref(false)
+const securityLoading = ref(false)
 const codeLoading = ref(false)
 const fileInputRef = ref(null)
 
@@ -151,6 +283,9 @@ const hasSentCode = ref(false)
 let timerId = null
 
 const globalUserInfo = useState('global_auth_user_info_data')
+const hasPassword = ref(true)
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_-]{4,32}$/
 
 const profileForm = ref({
   id: '',
@@ -162,6 +297,54 @@ const profileForm = ref({
   nickname:''
 })
 
+const initialCredForm = ref({
+  username: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+const passwordForm = ref({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+const syncProfileToLocal = (userData) => {
+  if (!userData || typeof userData !== 'object') return
+  const merged = { ...(globalUserInfo.value || {}), ...userData }
+  globalUserInfo.value = merged
+  if (import.meta.client) {
+    localStorage.setItem('blog_userInfo', JSON.stringify(merged))
+  }
+  profileForm.value = {
+    id: merged.id || '',
+    username: merged.username || '',
+    avatar: merged.avatar || '🛸',
+    phone: merged.phone || '',
+    email: merged.email || '',
+    emailCode: '',
+    nickname: merged.nickname || ''
+  }
+  if (typeof merged.hasPassword === 'boolean') {
+    hasPassword.value = merged.hasPassword
+  }
+  initialCredForm.value.username = merged.username || ''
+}
+
+const fetchLatestProfile = async () => {
+  profileLoading.value = true
+  try {
+    const res = await $apiFetch('/api/v1/sys/user/profile', { method: 'GET' })
+    if (res && res.code === 200 && res.data) {
+      syncProfileToLocal(res.data)
+    }
+  } catch (err) {
+    console.warn('获取个人资料失败，使用本地缓存回填:', err?.message || err)
+  } finally {
+    profileLoading.value = false
+  }
+}
+
 const isEmailChanged = computed(() => {
   const currentInput = profileForm.value.email ? profileForm.value.email.trim() : ''
   const originalEmail = globalUserInfo.value?.email ? globalUserInfo.value.email.trim() : ''
@@ -169,17 +352,15 @@ const isEmailChanged = computed(() => {
 })
 
 watch(showProfileModal, (visible) => {
-  if (visible && globalUserInfo.value) {
-    profileForm.value = {
-      id: globalUserInfo.value.id || '',
-      username: globalUserInfo.value.username || '',
-      avatar: globalUserInfo.value.avatar || '🛸',
-      phone: globalUserInfo.value.phone || '',
-      email: globalUserInfo.value.email || '',
-      emailCode: '',
-      nickname: globalUserInfo.value.nickname || ''
-    }
+  if (visible) {
+    activeTab.value = 'profile'
     hasSentCode.value = false
+    initialCredForm.value = { username: globalUserInfo.value?.username || '', newPassword: '', confirmPassword: '' }
+    passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+    if (globalUserInfo.value) {
+      syncProfileToLocal(globalUserInfo.value)
+    }
+    fetchLatestProfile()
   }
 })
 
@@ -329,6 +510,99 @@ const handleAvatarUpload = async (e) => {
   }
 }
 
+const submitInitialCredentials = async () => {
+  const trimmedUsername = initialCredForm.value.username ? initialCredForm.value.username.trim() : ''
+  const newPassword = initialCredForm.value.newPassword || ''
+  const confirmPassword = initialCredForm.value.confirmPassword || ''
+
+  if (trimmedUsername && !USERNAME_REGEX.test(trimmedUsername)) {
+    showToast('用户名格式不合法：需为 4~32 位字母、数字、下划线或短横线。', 'warning')
+    return
+  }
+  if (newPassword.length < 6 || newPassword.length > 20) {
+    showToast('登录密码长度需在 6 ~ 20 位之间。', 'warning')
+    return
+  }
+  if (newPassword !== confirmPassword) {
+    showToast('两次输入的密码不一致，请核对。', 'warning')
+    return
+  }
+
+  securityLoading.value = true
+  try {
+    const res = await $apiFetch('/api/v1/sys/user/profile/credentials', {
+      method: 'POST',
+      body: {
+        username: trimmedUsername,
+        newPassword
+      }
+    })
+
+    if (res && res.code === 200) {
+      showToast('🎉 设置成功！后续也可直接使用用户名/邮箱 + 密码登录。', 'success')
+      initialCredForm.value.newPassword = ''
+      initialCredForm.value.confirmPassword = ''
+      await fetchLatestProfile()
+    } else if (res?.code === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
+    } else {
+      showToast(res?.message || '设置失败，请稍后重试。', 'error')
+    }
+  } catch (err) {
+    const status = err?.response?.status || err?.statusCode
+    if (status === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
+    } else {
+      showToast(err?.data?.message || '网络异常，登录凭证设置失败。', 'error')
+    }
+  } finally {
+    securityLoading.value = false
+  }
+}
+
+const submitPasswordChange = async () => {
+  const oldPassword = passwordForm.value.oldPassword || ''
+  const newPassword = passwordForm.value.newPassword || ''
+  const confirmPassword = passwordForm.value.confirmPassword || ''
+
+  if (!oldPassword.trim()) {
+    showToast('请输入原密码。', 'warning')
+    return
+  }
+  if (newPassword.length < 6 || newPassword.length > 20) {
+    showToast('新密码长度需在 6 ~ 20 位之间。', 'warning')
+    return
+  }
+  if (newPassword !== confirmPassword) {
+    showToast('两次输入的新密码不一致，请核对。', 'warning')
+    return
+  }
+
+  securityLoading.value = true
+  try {
+    const res = await $apiFetch('/api/v1/sys/user/profile/password', {
+      method: 'POST',
+      body: {
+        oldPassword,
+        newPassword
+      }
+    })
+
+    if (res && res.code === 200) {
+      passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+      showProfileModal.value = false
+      await logoutUser('🎉 密码修改成功，请使用新密码重新登录。')
+      openGlobalAuth(true)
+    } else {
+      showToast(res?.message || '密码修改失败，请检查原密码是否正确。', 'error')
+    }
+  } catch (err) {
+    showToast(err?.data?.message || '网络异常，密码修改失败。', 'error')
+  } finally {
+    securityLoading.value = false
+  }
+}
+
 onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })
 </script>
 
@@ -341,12 +615,19 @@ onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })
   backdrop-filter: blur(12px) !important;
   z-index: 999999 !important;
   display: flex !important; align-items: center; justify-content: center;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.global-profile-overlay::-webkit-scrollbar {
+  display: none;
 }
 /* 🎯 调整六：抹去原生写死的白色背景及浅灰色边框，全量交由上层类名代理 */
 .global-profile-window {
-  position: relative !important; width: 100% !important; max-width: 400px !important;
-  padding: 2.2rem 2rem !important; border-radius: 1.25rem !important;
+  position: relative !important; width: 100% !important; max-width: 420px !important;
+  padding: 1.75rem 1.75rem !important; border-radius: 1.25rem !important;
   box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.3) !important;
+  overflow: visible !important;
 }
 .animate-modal-pop { animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }
 @keyframes modalPop { from { opacity: 0; transform: scale(0.95) translateY(12px); } to { opacity: 1; transform: scale(1) translateY(0); } }

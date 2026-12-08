@@ -47,18 +47,16 @@ const authStatus = ref('初始化中')
 const currentCode = ref('')
 
 onMounted(async () => {
-  // 1. 从 URL 极其精准地扒出 QQ 携带回来的 authorization code 密钥并校验防 CSRF state
+  // 1. 直接从 URL 取出 authorization code 与 state，交由后端统一校验（兼容移动端 QQ 跳转）
   const code = route.query.code
   const state = route.query.state
-  const expectedState = sessionStorage.getItem('oauth_state_qq')
-  sessionStorage.removeItem('oauth_state_qq')
 
-  if (!code || !expectedState || state !== expectedState) {
+  if (!code || !state) {
     statusTitle.value = '授权校验未通过'
     statusDesc.value = !code
       ? '未能获取到有效的授权凭证，本次登录请求已被拒绝。'
-      : '安全状态码校验不匹配，已自动阻断本次授权登录。'
-    authStatus.value = !code ? '缺少授权码' : '状态校验不匹配'
+      : '缺少安全状态码参数，已自动阻断本次授权登录。'
+    authStatus.value = !code ? '缺少授权码' : '缺少状态码'
 
     // 3秒后安全降级回弹至登录前页面
     setTimeout(() => router.push(consumeAuthRedirect('/')), 3000)

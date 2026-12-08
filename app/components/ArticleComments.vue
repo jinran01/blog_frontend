@@ -215,7 +215,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { $apiFetch } from '~/composables/useApi.js'
 import { useSysConfigState } from '~/composables/blogConfig.js'
 import { useAssetUrl } from '~/composables/useAssetUrl.js'
@@ -434,6 +434,18 @@ const submitReply = async (rootCommentId, targetRow) => {
     isSubmittingReply.value = false
   }
 }
+
+watch(() => props.articleId, (newId, oldId) => {
+  if (!newId || newId === oldId) return
+  comments.value = []
+  rootPageNum.value = 1
+  hasMoreComments.value = true
+  activeReplyCommentId.value = null
+  activeReplyId.value = null
+  replyTargetUser.value = null
+  replyContent.value = ''
+  loadNextRootComments()
+})
 
 onMounted(() => {
   loadNextRootComments()

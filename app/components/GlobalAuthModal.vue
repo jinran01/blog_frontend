@@ -33,12 +33,13 @@
       <div v-if="isLoginView" class="space-y-5 font-mono text-xs">
         <div class="space-y-1.5">
           <!-- 🎯 调整三：标签文本夜间适配 dark:text-zinc-400 -->
-          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">账户名</label>
+          <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">账户名 / 邮箱</label>
           <!-- 🎯 调整四：Input 输入卡槽全面加固，夜间自动凹陷为深色槽位 dark:bg-zinc-950 -->
           <input
               v-model="loginForm.username"
               type="text"
-              placeholder="请输入账户名..."
+              placeholder="请输入用户名或已绑定邮箱..."
+              @keyup.enter="handleLogin"
               class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner"
           />
         </div>
@@ -48,6 +49,7 @@
               v-model="loginForm.password"
               type="password"
               placeholder="请输入登录密码..."
+              @keyup.enter="handleLogin"
               class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner"
           />
         </div>
@@ -104,7 +106,8 @@
       <div class="pt-4 mt-5 border-t border-slate-200 dark:border-zinc-800 text-center font-mono select-none space-y-2.5">
         <button
             @click="handleGitHubOAuth"
-            class="w-full py-3 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white rounded-xl transition-all duration-300 font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-sm text-xs active:scale-[0.98]"
+            :disabled="oauthLoading"
+            class="w-full py-3 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white rounded-xl transition-all duration-300 font-bold flex items-center justify-center gap-2.5 cursor-pointer shadow-sm text-xs active:scale-[0.98] disabled:opacity-50"
         >
           <img
               src="/github_login.png"
@@ -116,7 +119,8 @@
 
         <button
             @click="handleQQOAuth"
-            class="w-full py-2.5 bg-sky-500 hover:bg-sky-400 border border-sky-600 text-white rounded-xl transition-all duration-300 font-bold flex items-center justify-center gap-2 cursor-pointer shadow-sm text-xs active:scale-[0.98]"
+            :disabled="oauthLoading"
+            class="w-full py-2.5 bg-sky-500 hover:bg-sky-400 border border-sky-600 text-white rounded-xl transition-all duration-300 font-bold flex items-center justify-center gap-2 cursor-pointer shadow-sm text-xs active:scale-[0.98] disabled:opacity-50"
         >
           <img
               src="/qq_login.png"
@@ -213,30 +217,49 @@ const handleRegister = async () => {
   }
 }
 const config = useRuntimeConfig()
-const createOAuthState = (provider) => {
-  const randomState = typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `${Date.now()}_${Math.random().toString(36).slice(2)}`
-  if (import.meta.client) {
-    sessionStorage.setItem(`oauth_state_${provider}`, randomState)
+const oauthLoading = ref(false)
+
+const fetchServerOAuthState = async () => {
+  const res = await $apiFetch('/api/v1/public/auth/state', { method: 'GET' })
+  if (res && res.code === 200) {
+    const state = typeof res.data === 'string' ? res.data : (res.data?.state || '')
+    if (state) return String(state).trim()
   }
-  return randomState
+  throw new Error(res?.message || '获取授权状态码失败，请稍后重试')
 }
 
-const handleGitHubOAuth = () => {
-  const clientId = config.public.githubId
-  const redirectUri = encodeURIComponent(config.public.githubRedirectUri)
-  const state = encodeURIComponent(createOAuthState('github'))
-  saveAuthRedirect()
-  window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}`
+const handleGitHubOAuth = async () => {
+  if (oauthLoading.value) return
+  oauthLoading.value = true
+  try {
+    const state = encodeURIComponent(await fetchServerOAuthState())
+    const clientId = config.public.githubId
+    const redirectUri = encodeURIComponent(config.public.githubRedirectUri)
+    saveAuthRedirect()
+    window.location.href = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&state=${state}`
+  } catch (err) {
+    console.error('GitHub 授权初始化失败:', err)
+    showToast(err?.message || '获取授权状态失败，请稍后重试。', 'error')
+  } finally {
+    oauthLoading.value = false
+  }
 }
 
-const handleQQOAuth = () => {
-  const appId = config.public.qqId
-  const redirectUri = encodeURIComponent(config.public.qqRedirectUri)
-  const state = encodeURIComponent(createOAuthState('qq'))
-  saveAuthRedirect()
-  window.location.href = `https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=${appId}&redirect_uri=${redirectUri}&state=${state}`
+const handleQQOAuth = async () => {
+  if (oauthLoading.value) return
+  oauthLoading.value = true
+  try {
+    const state = encodeURIComponent(await fetchServerOAuthState())
+    const appId = config.public.qqId
+    const redirectUri = encodeURIComponent(config.public.qqRedirectUri)
+    saveAuthRedirect()
+    window.location.href = `https://graph.qq.com/oauth2.0/authorize?response_type=code&client_id=${appId}&redirect_uri=${redirectUri}&state=${state}`
+  } catch (err) {
+    console.error('QQ 授权初始化失败:', err)
+    showToast(err?.message || '获取授权状态失败，请稍后重试。', 'error')
+  } finally {
+    oauthLoading.value = false
+  }
 }
 </script>
 
