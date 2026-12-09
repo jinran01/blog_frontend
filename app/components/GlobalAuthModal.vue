@@ -82,7 +82,7 @@
         </div>
         <div class="space-y-1.5">
           <label class="block text-[11px] font-bold text-slate-800 dark:text-zinc-400 tracking-[0.12em]">确认密码</label>
-          <input v-model="registerForm.confirmPassword" type="password" placeholder="请再次输入密码确认..." class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
+          <input v-model="registerForm.confirmPassword" type="password" placeholder="请再次输入密码确认..." @keyup.enter="handleRegister" class="w-full bg-slate-50 border border-slate-300 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 focus:bg-white dark:focus:bg-zinc-900 transition-all duration-300 font-sans shadow-inner" />
         </div>
 
         <div class="pt-2">
@@ -136,10 +136,10 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
 import { showToast } from "~/composables/useTost.js";
-import { saveAuthRedirect, useIsLoginState } from "~/composables/userAuth.js";
+import { saveAuthRedirect, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js";
 import {useRuntimeConfig} from "#app";
 
 const showAuthModal = useAuthModalState()
@@ -147,11 +147,18 @@ const isLoginView = useAuthViewState()
 const sysConfig = useSysConfigState()
 
 const isLoggedIn = useIsLoginState()
-const userInfo = useState('global_auth_user_info_data', () => ({ username: '', avatar: '🛸', role: '' }))
+const userInfo = useUserInfoState()
 
 const authLoading = ref(false)
 const loginForm = ref({ username: '', password: '' })
 const registerForm = ref({ username: '', password: '', confirmPassword: '' })
+
+watch(showAuthModal, (visible) => {
+  if (!visible) {
+    loginForm.value = { username: '', password: '' }
+    registerForm.value = { username: '', password: '', confirmPassword: '' }
+  }
+})
 
 const handleLogin = async () => {
   if (!loginForm.value.username.trim() || !loginForm.value.password.trim()) {

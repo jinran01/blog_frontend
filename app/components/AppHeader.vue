@@ -9,12 +9,17 @@
         class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div class="flex items-center space-x-3 cursor-pointer" @click="$emit('category-select', 'all')">
+        <NuxtLink
+            to="/"
+            class="flex items-center space-x-3 cursor-pointer"
+            @click="$emit('category-select', 'all')"
+        >
           <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-600 to-cyan-400 p-[1.5px] shadow-md shadow-blue-500/20 flex items-center justify-center flex-shrink-0">
             <img
-                :src="getAbsoluteUrl(siteLogo)"
-                alt="Logo"
+                :src="logoSrc"
+                alt="站点图标"
                 class="w-full h-full rounded-[7px] object-cover bg-white dark:bg-zinc-900"
+                @error="handleLogoError"
             />
           </div>
 
@@ -24,14 +29,14 @@
           >
             {{ siteName }}
           </span>
-        </div>
+        </NuxtLink>
 
         <nav class="hidden md:flex items-center space-x-8">
           <NuxtLink
               to="/"
               class="text-sm font-bold hover:text-blue-500 transition-colors"
               :class="[
-                activeCategory === 'all'
+                $route.path === '/'
                   ? 'text-blue-500 font-extrabold'
                   : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')
               ]"
@@ -41,25 +46,25 @@
           <NuxtLink
               to="/public"
               class="text-sm font-bold hover:text-blue-500 transition-colors"
-              :class="[$route.path === '/public' ? 'text-blue-500' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
+              :class="[$route.path === '/public' ? 'text-blue-500 font-extrabold' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
           >归档
           </NuxtLink>
           <NuxtLink
               to="/message/board"
               class="text-sm font-bold hover:text-blue-500 transition-colors"
-              :class="[$route.path === '/message/board' ? 'text-blue-500' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
+              :class="[$route.path === '/message/board' ? 'text-blue-500 font-extrabold' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
           >留言板
           </NuxtLink>
           <NuxtLink
               to="/friends"
               class="text-sm font-bold hover:text-blue-500 transition-colors"
-              :class="[$route.path === '/friends' ? 'text-blue-500' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
+              :class="[$route.path === '/friends' ? 'text-blue-500 font-extrabold' : (isScrolled ? 'text-slate-600 dark:text-zinc-300' : 'text-slate-100 dark:text-slate-200')]"
           >友链
           </NuxtLink>
         </nav>
 
         <div class="flex items-center space-x-2 sm:space-x-4">
-          <!-- 🔍 大屏（md及以上）独占：极客无缝伸缩搜索输入框 -->
+          <!-- 大屏搜索输入框 -->
           <div class="relative hidden md:block">
             <input
                 v-model="searchKeyword"
@@ -72,11 +77,13 @@
             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] opacity-40 font-mono pointer-events-none">↵</span>
           </div>
 
-          <!-- 🔍 小屏（md以下）独占：小巧放大镜按钮，点击直接轰开独立搜索弹窗 -->
+          <!-- 小屏搜索按钮 -->
           <button
               @click="openDirectEmptySearchModal"
               :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300' : 'bg-white/10 text-white backdrop-blur-sm hover:bg-white/20']"
-              class="p-2 rounded-lg transition-all duration-200 hover:scale-105 md:hidden"
+              class="p-2 rounded-lg transition-all duration-200 hover:scale-105 md:hidden cursor-pointer"
+              aria-label="搜索文章"
+              title="搜索文章"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -88,7 +95,7 @@
                 v-if="!isLoggedIn"
                 @click="openGlobalAuth(true)"
                 :class="[isScrolled ? 'border-slate-200 text-slate-600 hover:border-blue-500 hover:text-blue-500 dark:border-zinc-800 dark:text-zinc-400' : 'border-white/20 text-white hover:border-white bg-white/5 backdrop-blur-sm']"
-                class="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all"
+                class="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer"
             >
               [ 登录 ]
             </button>
@@ -98,12 +105,12 @@
                 :class="[isScrolled ? 'bg-slate-100/80 dark:bg-zinc-800/80 border-slate-200/60 dark:border-zinc-700/60 text-slate-700 dark:text-zinc-300' : 'bg-white/10 border-white/10 text-white backdrop-blur-sm']"
                 class="flex items-center space-x-2.5 px-3 py-1.5 rounded-xl border text-xs font-mono min-w-0 max-w-full overflow-hidden"
             >
-              <span class="inline-flex items-center gap-1.5 min-w-0 cursor-pointer select-none" @click="openUserProfileModal()">
+              <span class="inline-flex items-center gap-1.5 min-w-0 cursor-pointer select-none" @click="openUserProfileModal()" title="打开个人中心">
                 <img
                     v-if="isImageAvatar(userInfo?.avatar)"
                     :src="getAbsoluteUrl(userInfo.avatar)"
                     class="w-5 h-5 rounded-full object-cover border border-blue-500/20 flex-shrink-0"
-                    alt="User Avatar"
+                    alt="用户头像"
                 />
                 <span v-else class="flex-shrink-0">{{ userInfo.avatar || '🛸' }}</span>
                 <span class="font-bold truncate break-all max-w-[70px] sm:max-w-[150px]" :class="[isScrolled ? 'text-slate-900 dark:text-zinc-100' : 'text-white']" :title="userInfo.nickname">
@@ -114,14 +121,16 @@
               <span class="opacity-35 flex-shrink-0">|</span>
               <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="hover:underline text-[11px] flex-shrink-0" :class="[isScrolled ? 'text-blue-500 dark:text-cyan-400' : 'text-cyan-300 font-bold']">控制台</a>
               <span class="opacity-35 flex-shrink-0">|</span>
-              <button @click="handleLogout" class="hover:underline text-[11px] ml-0.5 flex-shrink-0 font-bold whitespace-nowrap" :class="[isScrolled ? 'text-rose-500' : 'text-rose-400']">[ 登出 ]</button>
+              <button @click="handleLogout" class="hover:underline text-[11px] ml-0.5 flex-shrink-0 font-bold whitespace-nowrap cursor-pointer" :class="[isScrolled ? 'text-rose-500' : 'text-rose-400']">[ 登出 ]</button>
             </div>
           </div>
 
           <button
               @click="localDark = !localDark"
               :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300' : 'bg-white/10 text-white backdrop-blur-sm hover:bg-white/20']"
-              class="p-2 rounded-lg transition-all duration-200 hover:scale-105"
+              class="p-2 rounded-lg transition-all duration-200 hover:scale-105 cursor-pointer"
+              :aria-label="localDark ? '切换为浅色模式' : '切换为深色模式'"
+              :title="localDark ? '切换为浅色模式' : '切换为深色模式'"
           >
             <svg v-if="!localDark" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M14.25 12a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/>
@@ -134,7 +143,9 @@
           <button
               @click="isMobileMenuExpanded = !isMobileMenuExpanded"
               :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300' : 'bg-white/10 text-white backdrop-blur-sm']"
-              class="flex md:hidden p-2 rounded-lg transition-all duration-200 z-[70]"
+              class="flex md:hidden p-2 rounded-lg transition-all duration-200 cursor-pointer"
+              :aria-label="isMobileMenuExpanded ? '关闭导航菜单' : '打开导航菜单'"
+              :title="isMobileMenuExpanded ? '关闭导航菜单' : '打开导航菜单'"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path v-if="!isMobileMenuExpanded" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -145,26 +156,36 @@
       </div>
     </header>
 
-    <!-- 🎯 调整二：移动端侧边栏抽屉 -->
+    <!-- 移动端侧边栏抽屉 -->
     <transition name="drawer-fade">
       <div v-if="isMobileMenuExpanded" class="fixed inset-0 z-[65] md:hidden flex justify-end select-none">
         <div class="absolute inset-0 bg-zinc-950/60 backdrop-blur-md" @click="isMobileMenuExpanded = false"></div>
 
-        <div class="relative w-80 h-full bg-white dark:bg-zinc-900 shadow-[-10px_0_30px_-5px_rgba(15,23,42,0.15)] p-6 flex flex-col justify-between font-mono animate-drawer-slide z-10 border-l border-slate-100 dark:border-zinc-800">
-          <div class="space-y-8 pt-12">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-4">
-              <span class="text-[10px] text-slate-400 dark:text-zinc-500 font-bold tracking-[0.2em] uppercase">长风破浪会有时，直挂云帆济沧海</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="relative w-[min(20rem,84vw)] h-full bg-white dark:bg-zinc-900 shadow-[-10px_0_30px_-5px_rgba(15,23,42,0.15)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex flex-col justify-between font-mono animate-drawer-slide z-10 border-l border-slate-100 dark:border-zinc-800">
+          <div class="space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-4 pt-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
+                <span class="text-[11px] text-slate-500 dark:text-zinc-400 font-bold truncate">长风破浪会有时，直挂云帆济沧海</span>
+              </div>
+              <button
+                  @click="isMobileMenuExpanded = false"
+                  class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 flex items-center justify-center flex-shrink-0 active:scale-95 transition-all cursor-pointer ml-2"
+                  aria-label="关闭导航菜单"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
             </div>
 
             <div>
-              <div class="text-[11px] font-black text-slate-900 dark:text-zinc-200 uppercase tracking-[0.25em] mb-4 flex items-center">
+              <div class="text-[11px] font-black text-slate-900 dark:text-zinc-200 tracking-[0.25em] mb-4 flex items-center">
                 <span class="w-1.5 h-3 bg-blue-600 rounded-sm mr-2"></span>导航
               </div>
 
-
               <div class="flex flex-col space-y-1.5">
-                <NuxtLink to="/" @click="isMobileMenuExpanded = false; $emit('category-select', 'all')" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[activeCategory === 'all' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
+                <NuxtLink to="/" @click="isMobileMenuExpanded = false; $emit('category-select', 'all')" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
                   <span>首页</span>
                 </NuxtLink>
                 <NuxtLink to="/public" @click="isMobileMenuExpanded = false" class="group relative py-3 px-4 rounded-xl text-sm font-bold tracking-wide transition-all duration-300 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-zinc-800/40" :class="[$route.path === '/public' ? 'text-blue-500 bg-slate-50 dark:bg-zinc-800/50' : 'text-slate-700 dark:text-zinc-300']">
@@ -180,26 +201,26 @@
             </div>
           </div>
 
-          <div class="mt-auto pt-6 border-t border-slate-100 dark:border-zinc-800 bg-gradient-to-t from-white via-white to-transparent dark:from-zinc-900 dark:via-zinc-900 pb-4">
+          <div class="mt-auto pt-6 border-t border-slate-100 dark:border-zinc-800 bg-gradient-to-t from-white via-white to-transparent dark:from-zinc-900 dark:via-zinc-900">
             <div v-if="!isLoggedIn">
-              <button @click="isMobileMenuExpanded = false; openGlobalAuth(true)" class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 active:scale-[0.98] transition-all tracking-widest uppercase cursor-pointer">登录</button>
+              <button @click="isMobileMenuExpanded = false; openGlobalAuth(true)" class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 active:scale-[0.98] transition-all tracking-widest cursor-pointer">立即登录</button>
             </div>
 
             <div v-else class="space-y-4">
-              <div @click="openUserProfileModal()" class="flex items-center space-x-3 bg-slate-50/80 dark:bg-zinc-950/40 p-3.5 rounded-xl border border-slate-100 dark:border-zinc-800/60 shadow-inner relative overflow-hidden">
-                <img v-if="isImageAvatar(userInfo?.avatar)" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm" alt="Avatar"/>
+              <div @click="handleMobileOpenProfile" class="flex items-center space-x-3 bg-slate-50/80 dark:bg-zinc-950/40 p-3.5 rounded-xl border border-slate-100 dark:border-zinc-800/60 shadow-inner relative overflow-hidden cursor-pointer active:scale-[0.99] transition-transform">
+                <img v-if="isImageAvatar(userInfo?.avatar)" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm" alt="用户头像"/>
                 <span v-else class="text-2xl">{{ userInfo.avatar || '🛸' }}</span>
                 <div class="truncate flex-1">
-                  <div class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide">{{ userInfo.nickname }}</div>
-                  <div class="text-[9px] text-emerald-500 font-bold mt-0.5 uppercase tracking-[0.1em] flex items-center gap-1">
-                    <span class="w-1 h-1 rounded-full bg-emerald-500"></span>在线
+                  <div class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide truncate">{{ userInfo.nickname }}</div>
+                  <div class="text-[9px] text-emerald-500 font-bold mt-0.5 tracking-[0.1em] flex items-center gap-1">
+                    <span class="w-1 h-1 rounded-full bg-emerald-500"></span>在线 · 点击查看资料
                   </div>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5 text-center text-[11px]">
                 <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="py-3 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm flex items-center justify-center gap-1">控制台 ↗</a>
-                <button @click="isMobileMenuExpanded = false; handleLogout()" class="py-3 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all duration-200 active:scale-[0.97]">[ 登出 ]</button>
+                <button @click="isMobileMenuExpanded = false; handleLogout()" class="py-3 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all duration-200 active:scale-[0.97] cursor-pointer">[ 登出 ]</button>
               </div>
             </div>
           </div>
@@ -207,42 +228,57 @@
       </div>
     </transition>
 
-    <!-- 🎯 独立的高保真 ES 全局搜索弹窗舱 (Search Modal) -->
-    <transition name="drawer-fade">
+    <!-- 全局搜索弹窗 -->
+    <transition name="modal-fade">
       <div v-if="isSearchModalOpen" class="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] px-4 sm:px-6 select-none">
-        <div class="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm" @click="closeSearchModal"></div>
+        <div class="absolute inset-0 bg-zinc-950/45 backdrop-blur-sm" @click="closeSearchModal"></div>
 
-        <div class="relative w-full max-w-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[75vh] font-sans transition-all duration-300">
-
+        <div class="modal-panel relative w-full max-w-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[75vh] font-sans transition-all duration-300">
           <!-- 弹窗顶栏搜索框区域 -->
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800/80 px-4 py-3 bg-slate-50/50 dark:bg-zinc-900/50">
-            <div class="flex items-center flex-1 space-x-2 text-slate-400 dark:text-zinc-500">
-              <span class="text-sm">🔍</span>
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-zinc-800/80 px-4 py-3 bg-slate-50/50 dark:bg-zinc-900/50">
+            <div class="flex items-center flex-1 space-x-2 text-slate-400 dark:text-zinc-500 min-w-0">
+              <span class="text-sm flex-shrink-0">🔍</span>
               <input
+                  ref="modalSearchInputRef"
                   v-model="modalSearchKeyword"
                   type="text"
-                  placeholder="输入关键字开始在矩阵中检索..."
+                  placeholder="输入关键词搜索文章..."
                   @keyup.enter="executeSearchStream(modalSearchKeyword)"
-                  class="w-full bg-transparent border-none text-xs text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none"
+                  class="w-full bg-transparent border-none text-xs sm:text-sm text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none"
               />
             </div>
-            <button @click="closeSearchModal" class="text-[10px] font-mono border border-slate-200 dark:border-zinc-800 px-2 py-0.5 rounded-md text-slate-400 dark:text-zinc-500 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer">
+            <button
+                @click="executeSearchStream(modalSearchKeyword)"
+                :disabled="!modalSearchKeyword.trim() || isSearchLoading"
+                class="px-3 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-[11px] font-bold transition-colors disabled:opacity-40 cursor-pointer flex-shrink-0"
+            >
+              搜索
+            </button>
+            <button @click="closeSearchModal" class="text-[11px] font-mono border border-slate-200 dark:border-zinc-800 px-2 py-1 rounded-lg text-slate-400 dark:text-zinc-500 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer flex-shrink-0">
               关闭
             </button>
           </div>
 
-          <!-- 弹窗展示内容滚屏舱 -->
+          <!-- 弹窗展示内容区 -->
           <div class="flex-1 overflow-y-auto p-4 space-y-4">
             <div v-if="isSearchLoading" class="py-12 flex flex-col items-center justify-center text-center text-xs font-mono text-slate-400">
               <span class="animate-spin mb-2 text-lg">⏳</span>
-              <span>正在穿透 ES 倒排索引矩阵...</span>
+              <span>正在检索文章...</span>
             </div>
 
-            <div v-else-if="searchResults.length === 0" class="py-16 flex flex-col items-center justify-center text-center font-mono">
-              <span class="text-3xl mb-3">👽</span>
-              <h4 class="text-xs font-black text-slate-900 dark:text-zinc-200">未找到资源</h4>
-              <p class="text-[10px] text-slate-400 dark:text-zinc-500 mt-1">
-                {{ modalSearchKeyword ? `未找到任何与 [${modalSearchKeyword}] 匹配的文章` : '输入任意内容激活全局索引检索' }}
+            <div v-else-if="!hasSearched" class="py-14 flex flex-col items-center justify-center text-center font-sans">
+              <span class="text-2xl mb-2.5 opacity-80">🔎</span>
+              <h4 class="text-xs font-bold text-slate-700 dark:text-zinc-300">输入关键词开始全文搜索</h4>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
+                支持按文章标题与正文内容检索，按回车或点击搜索按钮即可查找
+              </p>
+            </div>
+
+            <div v-else-if="searchResults.length === 0" class="py-14 flex flex-col items-center justify-center text-center font-sans">
+              <span class="text-2xl mb-2.5">👽</span>
+              <h4 class="text-xs font-bold text-slate-900 dark:text-zinc-200">未找到匹配文章</h4>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">
+                未找到与「{{ lastSearchedKeyword }}」相关的内容，试试更换关键词
               </p>
             </div>
 
@@ -269,11 +305,10 @@
             </div>
           </div>
 
-          <div class="border-t border-slate-100 dark:border-zinc-800/80 px-4 py-2 bg-slate-50/30 dark:bg-zinc-950/10 flex items-center justify-between text-[9px] text-slate-400 font-mono">
-            <span>🔍 检索词: {{ modalSearchKeyword || '无' }}</span>
-            <span>命中结果: {{ searchResults.length }} 条</span>
+          <div class="border-t border-slate-100 dark:border-zinc-800/80 px-4 py-2 bg-slate-50/30 dark:bg-zinc-950/10 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>🔍 检索词：{{ lastSearchedKeyword || modalSearchKeyword || '无' }}</span>
+            <span>命中结果：{{ searchResults.length }} 条</span>
           </div>
-
         </div>
       </div>
     </transition>
@@ -281,7 +316,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
 import { useSysConfigState } from "~/composables/blogConfig.js"
 import { useTheme } from "~/composables/useTheme.js"
@@ -293,7 +328,7 @@ const router = useRouter()
 
 defineEmits(['category-select'])
 
-const props = defineProps({
+defineProps({
   isScrolled: { type: Boolean, default: true },
   activeCategory: { type: String, default: 'none' }
 })
@@ -305,63 +340,82 @@ const isLoggedIn = computed(() => useIsLoginState().value)
 const userInfo = useUserInfoState()
 const siteName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
 const siteLogo = computed(() => sysConfig.value?.siteLogo || '')
-const handleLogout = () => logoutUser('🔒 凭证已安全卸载。')
+const logoLoadFailed = ref(false)
+const logoSrc = computed(() => {
+  if (logoLoadFailed.value || !siteLogo.value) return '/logo.png'
+  return getAbsoluteUrl(siteLogo.value) || '/logo.png'
+})
+const handleLogoError = () => {
+  logoLoadFailed.value = true
+}
 
-// 📡 搜索与弹窗专用响应式状态机
+const handleLogout = () => logoutUser('凭证已安全卸载。')
+
+// 搜索与弹窗状态
 const searchKeyword = ref('')
 const modalSearchKeyword = ref('')
+const lastSearchedKeyword = ref('')
+const modalSearchInputRef = ref(null)
 const isSearchModalOpen = ref(false)
 const isSearchLoading = ref(false)
+const hasSearched = ref(false)
 const searchResults = ref([])
+const isMobileMenuExpanded = ref(false)
 
-// 📡 异步执行穿透 ES 的全文网络流检索
+const focusModalSearchInput = () => {
+  nextTick(() => {
+    modalSearchInputRef.value?.focus()
+  })
+}
+
 const executeSearchStream = async (keyword) => {
-  if (!keyword.trim()) return
+  const trimmed = String(keyword || '').trim()
+  if (!trimmed) return
   isSearchLoading.value = true
+  hasSearched.value = true
+  lastSearchedKeyword.value = trimmed
 
   try {
     const res = await $apiFetch('/api/v1/public/search/article', {
       method: 'GET',
-      query: { keyword: keyword.trim() }
+      query: { keyword: trimmed }
     })
 
-    if (res && res.code === 200 && res.data) {
+    if (res && res.code === 200 && Array.isArray(res.data)) {
       searchResults.value = res.data.map(item => ({
         ...item,
         title: sanitizeSearchHighlight(item.title),
         content: sanitizeSearchHighlight(item.content)
       }))
-      // keyword.value=""
       searchKeyword.value = ''
-      // modalSearchKeyword.value = ''
     } else {
       searchResults.value = []
     }
   } catch (err) {
-    console.error("🚨 弹窗端 ES 搜索流异常断开:", err.message)
+    console.error('🚨 搜索请求异常:', err?.message || err)
     searchResults.value = []
   } finally {
     isSearchLoading.value = false
   }
 }
 
-// 🎯 大屏输入框回车：正常触发同步并启动弹窗查询
 const triggerSearch = async () => {
   const keyword = searchKeyword.value.trim()
   if (!keyword) return
-
   modalSearchKeyword.value = keyword
   isSearchModalOpen.value = true
-
+  focusModalSearchInput()
   await executeSearchStream(keyword)
 }
 
-// 🎯 小屏专属机制：小屏下点击放大镜，直接开启“干净空白”的搜索大舱，由弹窗内部 input 接管输入
 const openDirectEmptySearchModal = () => {
   searchKeyword.value = ''
   modalSearchKeyword.value = ''
+  lastSearchedKeyword.value = ''
   searchResults.value = []
+  hasSearched.value = false
   isSearchModalOpen.value = true
+  focusModalSearchInput()
 }
 
 const navigateToArticle = (id) => {
@@ -372,11 +426,31 @@ const navigateToArticle = (id) => {
 const closeSearchModal = () => {
   isSearchModalOpen.value = false
   searchResults.value = []
+  hasSearched.value = false
+  lastSearchedKeyword.value = ''
+}
+
+const handleMobileOpenProfile = () => {
+  isMobileMenuExpanded.value = false
+  openUserProfileModal()
 }
 
 const handleKeydown = (e) => {
-  if (e.key === 'Escape' && isSearchModalOpen.value) {
-    closeSearchModal()
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    if (!isSearchModalOpen.value) {
+      openDirectEmptySearchModal()
+    } else {
+      focusModalSearchInput()
+    }
+    return
+  }
+  if (e.key === 'Escape') {
+    if (isSearchModalOpen.value) {
+      closeSearchModal()
+    } else if (isMobileMenuExpanded.value) {
+      isMobileMenuExpanded.value = false
+    }
   }
 }
 
@@ -387,6 +461,46 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
-
-const isMobileMenuExpanded = ref(false)
 </script>
+
+<style scoped>
+.drawer-fade-enter-active,
+.drawer-fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.drawer-fade-enter-active .animate-drawer-slide,
+.drawer-fade-leave-active .animate-drawer-slide {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drawer-fade-enter-from,
+.drawer-fade-leave-to {
+  opacity: 0;
+}
+
+.drawer-fade-enter-from .animate-drawer-slide,
+.drawer-fade-leave-to .animate-drawer-slide {
+  transform: translateX(100%);
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.modal-fade-enter-active .modal-panel,
+.modal-fade-leave-active .modal-panel {
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.modal-fade-enter-from .modal-panel,
+.modal-fade-leave-to .modal-panel {
+  transform: translateY(-10px) scale(0.98);
+}
+</style>

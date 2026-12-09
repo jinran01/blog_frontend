@@ -4,7 +4,7 @@
     <!-- 🎯 调整：将 bottom-8 修改为 bottom-24（也可以根据聊天框高度微调为 bottom-28 或 bottom-32） -->
     <div
         v-if="showBackToTop"
-        class="fixed right-6 bottom-24 z-20 flex flex-col items-center"
+        class="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-24 z-20 flex flex-col items-center"
     >
       <button
           @click="scrollToTop"

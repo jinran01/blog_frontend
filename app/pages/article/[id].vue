@@ -1,38 +1,85 @@
 <template>
   <div
-      class="min-h-screen bg-slate-50 dark:bg-[#030408]  text-zinc-800 dark:text-zinc-100 font-mono transition-colors duration-500 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]">
+      class="article-page-root min-h-screen bg-slate-50 dark:bg-[#030408] text-zinc-800 dark:text-zinc-100 font-sans transition-colors duration-500 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]">
 
-<!--    <div-->
-<!--        class="fixed top-0 left-0 h-1 bg-gradient-to-r z-[100] from-cyan-500 via-blue-500 to-indigo-600 z-50 transition-all duration-100"-->
-<!--        :style="{ width: `${scrollProgress}%` }"></div>-->
+    <div
+        v-if="article && scrollProgress > 0"
+        class="fixed top-16 left-0 h-[2px] bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 z-40 transition-all duration-150 pointer-events-none"
+        :style="{ width: `${scrollProgress}%` }"></div>
 
     <AppHeader />
 
     <div class="max-w-7xl mx-auto pt-24 pb-24 px-4 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <aside class="hidden lg:flex lg:col-span-1 flex-col items-center space-y-4 sticky top-24 z-30">
+      <aside v-if="article" class="hidden lg:flex lg:col-span-1 flex-col items-center space-y-4 sticky top-24 z-30">
         <button @click="handleLike"
-                class="w-12 h-12 rounded-full border shadow-sm flex items-center justify-center transition-all bg-white dark:bg-zinc-950 text-xl cursor-pointer"
-                :class="isLiked && isLoggedIn? 'border-rose-500 text-rose-500 bg-rose-500/10 scale-110' : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-rose-500/40'">
-          👍
+                :disabled="isLiking"
+                title="点赞文章"
+                aria-label="点赞文章"
+                class="relative w-12 h-12 rounded-full border shadow-sm flex items-center justify-center transition-all bg-white dark:bg-zinc-950 cursor-pointer disabled:opacity-60"
+                :class="isLiked && isLoggedIn ? 'border-rose-500 text-rose-500 bg-rose-500/10 scale-105' : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-rose-500/50 hover:text-rose-500'">
+          <svg class="w-5 h-5" :fill="isLiked && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+          </svg>
+          <span v-if="localLikes > 0"
+                class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center border"
+                :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white border-rose-500' : 'bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'">
+            {{ localLikes > 99 ? '99+' : localLikes }}
+          </span>
         </button>
-        <a href="#comments-section"
-           class="w-12 h-12 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm flex items-center justify-center text-xl text-zinc-400 hover:border-cyan-500/40 transition-all">💬</a>
+
+        <button @click="scrollToComments"
+                title="跳转到评论区"
+                aria-label="跳转到评论区"
+                class="w-12 h-12 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:border-cyan-500/50 hover:text-cyan-500 transition-all cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+        </button>
+
         <button @click="handleStar"
-                class="w-12 h-12 rounded-full border shadow-sm flex items-center justify-center transition-all bg-white dark:bg-zinc-950 text-xl cursor-pointer"
-                :class="isStarred && isLoggedIn? 'border-amber-500 text-amber-500 bg-amber-500/10 scale-110' : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:border-amber-500/40'">
-          ⭐
+                :disabled="isStarring"
+                title="收藏文章"
+                aria-label="收藏文章"
+                class="relative w-12 h-12 rounded-full border shadow-sm flex items-center justify-center transition-all bg-white dark:bg-zinc-950 cursor-pointer disabled:opacity-60"
+                :class="isStarred && isLoggedIn ? 'border-amber-500 text-amber-500 bg-amber-500/10 scale-105' : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-amber-500/50 hover:text-amber-500'">
+          <svg class="w-5 h-5" :fill="isStarred && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+          </svg>
+          <span v-if="localStars > 0"
+                class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center border"
+                :class="isStarred && isLoggedIn ? 'bg-amber-500 text-black border-amber-500' : 'bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'">
+            {{ localStars > 99 ? '99+' : localStars }}
+          </span>
         </button>
+
         <button @click="copyShareLink"
-                class="w-12 h-12 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm flex items-center justify-center text-xl text-zinc-400 hover:border-zinc-400 transition-all cursor-pointer">
-          🔗
+                title="复制分享链接"
+                aria-label="复制分享链接"
+                class="w-12 h-12 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-sm flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:border-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
         </button>
       </aside>
+      <div v-else class="hidden lg:block lg:col-span-1"></div>
 
       <section class="col-span-12 lg:col-span-8 space-y-6">
         <div v-if="loading"
-             class="bg-white dark:bg-zinc-950 p-8 rounded-3xl border border-zinc-200 dark:border-zinc-900 animate-pulse space-y-6">
-          <div class="h-4 w-24 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
-          <div class="h-10 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+             class="bg-white dark:bg-zinc-950 p-6 md:p-8 rounded-3xl border border-zinc-200 dark:border-zinc-900 animate-pulse space-y-5">
+          <div class="h-9 w-4/5 bg-zinc-200 dark:bg-zinc-800 rounded-lg"></div>
+          <div class="flex gap-3">
+            <div class="h-4 w-20 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+            <div class="h-4 w-24 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+            <div class="h-4 w-16 bg-zinc-200 dark:bg-zinc-800 rounded"></div>
+          </div>
+          <div class="h-20 w-full bg-zinc-100 dark:bg-zinc-900 rounded-2xl"></div>
+          <div class="space-y-3 pt-2">
+            <div class="h-4 w-full bg-zinc-200/80 dark:bg-zinc-800/80 rounded"></div>
+            <div class="h-4 w-11/12 bg-zinc-200/80 dark:bg-zinc-800/80 rounded"></div>
+            <div class="h-4 w-5/6 bg-zinc-200/80 dark:bg-zinc-800/80 rounded"></div>
+            <div class="h-4 w-full bg-zinc-200/80 dark:bg-zinc-800/80 rounded"></div>
+            <div class="h-4 w-3/4 bg-zinc-200/80 dark:bg-zinc-800/80 rounded"></div>
+          </div>
         </div>
 
         <article v-else-if="article"
@@ -42,28 +89,31 @@
               {{ article.title }}
             </h1>
 
-            <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400 dark:text-zinc-500 min-w-0">
-              <span class="flex items-center space-x-1 text-zinc-700 dark:text-zinc-300 min-w-0 max-w-[80px] sm:max-w-[150px]">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-zinc-400 dark:text-zinc-500 min-w-0">
+              <span class="flex items-center space-x-1 text-zinc-700 dark:text-zinc-300 min-w-0 max-w-[100px] sm:max-w-[160px]">
                 <span class="font-bold truncate break-all" :title="article.nickname">
                   {{ article.nickname }}
                 </span>
               </span>
               <span class="flex-shrink-0">•</span>
-              <span class="flex-shrink-0">{{ article.createTime }}</span>
-              <span class="flex-shrink-0">•</span>
-              <span class="px-2 py-0.5 bg-cyan-500/10 text-cyan-500 rounded text-[11px] font-bold uppercase flex-shrink-0">
+              <span class="flex-shrink-0 font-mono">{{ article.createTime }}</span>
+              <span v-if="article.categoryName" class="flex-shrink-0">•</span>
+              <span v-if="article.categoryName" class="px-2 py-0.5 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 rounded text-[11px] font-bold flex-shrink-0">
                 {{ article.categoryName }}
               </span>
               <span class="flex-shrink-0">•</span>
-              <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 text-[11px] font-bold flex-shrink-0">
-                预计 {{ readingMinutes }} 分钟读完
+              <span class="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 text-[11px] font-mono flex-shrink-0">
+                约 {{ formattedWordCount }} 字 · 预计 {{ readingMinutes }} 分钟读完
+              </span>
+              <span class="flex-shrink-0 font-mono">
+                {{ localViews }} 阅读
               </span>
             </div>
 
             <div
                 v-if="articleSummary"
                 class="mt-5 rounded-2xl border border-cyan-500/15 bg-cyan-500/[0.06] dark:bg-cyan-500/[0.08] px-4 py-3.5">
-              <div class="mb-1.5 flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-cyan-500 uppercase">
+              <div class="mb-1.5 flex items-center gap-2 text-[11px] font-bold tracking-wider text-cyan-600 dark:text-cyan-400">
                 <span class="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse"></span>
                 本文导读
               </div>
@@ -81,7 +131,7 @@
           <div
               v-if="articleTags.length"
               class="mt-8 border-t border-dashed border-zinc-200 dark:border-zinc-900 pt-5">
-            <div class="mb-3 flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-zinc-400 uppercase">
+            <div class="mb-3 flex items-center gap-2 text-[11px] font-bold tracking-wider text-zinc-400">
               <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span>
               文章标签
             </div>
@@ -97,31 +147,61 @@
 
           <div
               class="mt-8 p-4 bg-zinc-50 dark:bg-[#060810] border border-zinc-200/60 dark:border-zinc-900 rounded-2xl flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center space-x-6 text-xs text-zinc-400">
+            <div class="flex items-center space-x-5 sm:space-x-6 text-xs text-zinc-400 font-mono">
               <div>浏览量 <span class="text-zinc-900 dark:text-cyan-400 font-bold ml-1">{{ localViews }}</span></div>
               <div>点赞数 <span class="text-zinc-900 dark:text-rose-400 font-bold ml-1">{{ localLikes }}</span></div>
               <div>收藏量 <span class="text-zinc-900 dark:text-amber-400 font-bold ml-1">{{ localStars }}</span></div>
             </div>
             <div class="flex items-center space-x-2">
               <button @click="handleLike"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer"
-                      :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white border-rose-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'">
-                👍 点赞
+                      :disabled="isLiking"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                      :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white border-rose-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-rose-500/50'">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" :fill="isLiked && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+                </svg>
+                <span>{{ isLiked && isLoggedIn ? '已点赞' : '点赞' }}</span>
               </button>
               <button @click="handleStar"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer"
-                      :class="isStarred && isLoggedIn? 'bg-amber-500 text-black border-amber-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'">
-                ⭐ 收藏
+                      :disabled="isStarring"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                      :class="isStarred && isLoggedIn ? 'bg-amber-500 text-black border-amber-500 shadow-md' : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-amber-500/50'">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" :fill="isStarred && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                </svg>
+                <span>{{ isStarred && isLoggedIn ? '已收藏' : '收藏' }}</span>
               </button>
             </div>
           </div>
         </article>
 
+        <div v-else
+             class="bg-white dark:bg-zinc-950/80 p-10 md:p-14 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-xl text-center space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-400">
+            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">文章不存在或已删除</h2>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400">您访问的文章可能已被移除，或当前网络暂时无法获取内容。</p>
+          <div class="pt-2 flex items-center justify-center gap-3">
+            <NuxtLink to="/"
+                      class="px-5 py-2.5 rounded-xl bg-zinc-900 dark:bg-cyan-500 text-white dark:text-black text-xs font-bold transition-all hover:opacity-90">
+              返回首页
+            </NuxtLink>
+            <button @click="fetchArticleDetail"
+                    class="px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs font-bold hover:border-cyan-500/50 transition-colors cursor-pointer">
+              重新加载
+            </button>
+          </div>
+        </div>
+
         <div
+            v-if="article"
             class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-dashed border-zinc-200 dark:border-zinc-900 pt-4">
           <NuxtLink v-if="prevArticle" :to="`/article/${prevArticle.id}`"
                     class="group p-4 bg-zinc-50/50 dark:bg-zinc-900/20 border border-zinc-200/60 dark:border-zinc-900 rounded-2xl flex flex-col items-start justify-center transition-all hover:border-cyan-500/50">
-            <span class="text-[10px] text-zinc-400 dark:text-zinc-500 mb-1 tracking-widest flex items-center"><span
+            <span class="text-[11px] text-zinc-400 dark:text-zinc-500 mb-1 tracking-wider flex items-center"><span
                 class="transform group-hover:-translate-x-1 transition-transform mr-1">←</span> 上一篇</span>
             <span class="text-xs font-bold text-zinc-700 dark:text-zinc-300 line-clamp-1">{{ prevArticle.title }}</span>
           </NuxtLink>
@@ -133,7 +213,7 @@
           <NuxtLink v-if="nextArticle" :to="`/article/${nextArticle.id}`"
                     class="group p-4 bg-zinc-50/50 dark:bg-zinc-900/20 border border-zinc-200/60 dark:border-zinc-900 rounded-2xl flex flex-col items-end justify-center transition-all hover:border-cyan-500/50">
             <span
-                class="text-[10px] text-zinc-400 dark:text-zinc-500 mb-1 tracking-widest flex items-center">下一篇 <span
+                class="text-[11px] text-zinc-400 dark:text-zinc-500 mb-1 tracking-wider flex items-center">下一篇 <span
                 class="transform group-hover:translate-x-1 transition-transform ml-1">→</span></span>
             <span class="text-xs font-bold text-zinc-700 dark:text-zinc-300 line-clamp-1 text-right">{{
                 nextArticle.title
@@ -145,31 +225,34 @@
           </div>
         </div>
 
-        <ArticleComments :article-id="articleId" />
+        <ArticleComments v-if="article" :article-id="articleId" :author-nickname="article.nickname || ''" />
       </section>
 
-      <aside class="col-span-12 lg:col-span-3 space-y-6 lg:sticky lg:top-24 z-20">
+      <aside v-if="article || loading" class="col-span-12 lg:col-span-3 space-y-6 lg:sticky lg:top-24 z-20">
         <div
             class="bg-white dark:bg-zinc-950 p-5 rounded-3xl border border-zinc-200 dark:border-zinc-900 shadow-md space-y-4 overflow-hidden">
-          <h4 class="text-xs tracking-widest text-zinc-400 uppercase border-b border-zinc-100 dark:border-zinc-900 pb-2">
-            📄 作者信息</h4>
+          <h4 class="text-xs tracking-wider text-zinc-400 border-b border-zinc-100 dark:border-zinc-900 pb-2 font-bold">
+            作者信息</h4>
           <div class="flex flex-col items-center text-center space-y-2 min-w-0">
             <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-500 p-0.5 shadow-md flex-shrink-0">
               <div
                   class="w-full h-full rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center flex-shrink-0 shadow-inner">
                 <img
-                    v-if="isImageAvatar(article?.avatar)"
+                    v-if="isImageAvatar(article?.avatar) && !authorAvatarFailed"
                     :src="getAbsoluteUrl(article.avatar)"
                     class="w-full h-full object-cover"
-                    alt="Author Avatar"
+                    alt="作者头像"
+                    @error="authorAvatarFailed = true"
                 />
-                <span v-else class="text-lg">{{ article?.avatar || '🧑‍💻' }}</span>
+                <span v-else class="text-lg">{{ (!isImageAvatar(article?.avatar) && article?.avatar) || '🧑‍💻' }}</span>
               </div>
             </div>
-            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-[full] block mx-auto text-sm" :title="article?.nickname">
+            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate break-all max-w-[160px] sm:max-w-full block mx-auto text-sm" :title="article?.nickname">
               {{ article ? article.nickname : '加载中...' }}
             </h3>
-            <p class="text-xs text-zinc-400 italic px-2">"技术漫客，极客控制台内容发布者。"</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed px-2">
+              {{ authorBioText }}
+            </p>
           </div>
         </div>
 
@@ -210,35 +293,62 @@
     </transition>
 
     <div
+        v-if="article && isMobileActionMenuOpen"
+        class="lg:hidden fixed inset-0 z-30"
+        @click="closeMobileActionMenu"></div>
+
+    <div
         v-if="article"
-        class="lg:hidden fixed right-4 bottom-5 z-40 flex items-end gap-1">
-      <button v-if="isMobileActionMenuOpen" @click="handleMobileLike"
-              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black shadow-2xl shadow-zinc-950/10 backdrop-blur-md transition-all cursor-pointer"
-              :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' : 'text-zinc-500 dark:text-zinc-400 hover:bg-rose-500/10 hover:text-rose-500'">
-        赞 {{ localLikes }}
-      </button>
-      <button v-if="isMobileActionMenuOpen" @click="handleMobileStar"
-              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black shadow-2xl shadow-zinc-950/10 backdrop-blur-md transition-all cursor-pointer"
-              :class="isStarred && isLoggedIn ? 'bg-amber-400 text-black shadow-md shadow-amber-500/20' : 'text-zinc-500 dark:text-zinc-400 hover:bg-amber-500/10 hover:text-amber-500'">
-        藏 {{ localStars }}
-      </button>
-      <button v-if="isMobileActionMenuOpen" @click="openMobileToc"
-              class="h-10 w-10 overflow-hidden rounded-2xl bg-cyan-500 px-0 text-black text-[11px] font-black shadow-md shadow-cyan-500/20 transition-all cursor-pointer active:scale-95">
-        目录
-      </button>
-      <button v-if="isMobileActionMenuOpen" @click="handleMobileScrollToComments"
-              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black text-zinc-500 dark:text-zinc-400 shadow-2xl shadow-zinc-950/10 backdrop-blur-md hover:bg-cyan-500/10 hover:text-cyan-500 transition-all cursor-pointer">
-        评论
-      </button>
-      <button v-if="isMobileActionMenuOpen" @click="handleMobileShare"
-              class="h-10 w-10 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/92 dark:bg-zinc-950/92 px-0 text-[11px] font-black text-zinc-500 dark:text-zinc-400 shadow-2xl shadow-zinc-950/10 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-all cursor-pointer">
-        分享
-      </button>
+        class="lg:hidden fixed right-4 bottom-[calc(8.75rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2">
+      <transition name="fade">
+        <div v-if="isMobileActionMenuOpen" class="flex flex-col items-end gap-2">
+          <button @click="handleMobileLike"
+                  :disabled="isLiking"
+                  class="h-10 px-3.5 rounded-2xl border text-xs font-bold shadow-xl backdrop-blur-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                  :class="isLiked && isLoggedIn ? 'bg-rose-500 text-white border-rose-500 shadow-rose-500/20' : 'bg-white/95 dark:bg-zinc-950/95 border-zinc-200/80 dark:border-zinc-800/80 text-zinc-600 dark:text-zinc-300'">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" :fill="isLiked && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+            </svg>
+            <span>点赞 {{ localLikes }}</span>
+          </button>
+          <button @click="handleMobileStar"
+                  :disabled="isStarring"
+                  class="h-10 px-3.5 rounded-2xl border text-xs font-bold shadow-xl backdrop-blur-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+                  :class="isStarred && isLoggedIn ? 'bg-amber-400 text-black border-amber-400 shadow-amber-500/20' : 'bg-white/95 dark:bg-zinc-950/95 border-zinc-200/80 dark:border-zinc-800/80 text-zinc-600 dark:text-zinc-300'">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" :fill="isStarred && isLoggedIn ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+            </svg>
+            <span>收藏 {{ localStars }}</span>
+          </button>
+          <button @click="openMobileToc"
+                  class="h-10 px-3.5 rounded-2xl bg-cyan-500 text-black text-xs font-bold shadow-xl shadow-cyan-500/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+            <span>目录</span>
+          </button>
+          <button @click="handleMobileScrollToComments"
+                  class="h-10 px-3.5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 text-xs font-bold text-zinc-600 dark:text-zinc-300 shadow-xl backdrop-blur-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span>评论</span>
+          </button>
+          <button @click="handleMobileShare"
+                  class="h-10 px-3.5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 text-xs font-bold text-zinc-600 dark:text-zinc-300 shadow-xl backdrop-blur-md transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+            </svg>
+            <span>分享</span>
+          </button>
+        </div>
+      </transition>
       <button
           @click="isMobileActionMenuOpen = !isMobileActionMenuOpen"
-          class="h-12 w-12 rounded-2xl border border-cyan-500/30 bg-white/90 dark:bg-zinc-950/90 text-cyan-500 shadow-2xl shadow-cyan-500/10 backdrop-blur-md flex flex-col items-center justify-center text-[10px] font-black leading-none cursor-pointer active:scale-95 transition-all"
+          class="h-11 w-11 rounded-2xl border border-cyan-500/30 bg-white/90 dark:bg-zinc-950/90 text-cyan-500 shadow-2xl shadow-cyan-500/10 backdrop-blur-md flex flex-col items-center justify-center text-[10px] font-mono font-bold leading-none cursor-pointer active:scale-95 transition-all"
           :class="isMobileActionMenuOpen ? 'border-cyan-400 bg-cyan-500 text-black dark:bg-cyan-500' : ''"
-          title="文章操作">
+          title="文章操作"
+          aria-label="文章操作">
         <span>{{ isMobileActionMenuOpen ? '收起' : scrollProgress + '%' }}</span>
       </button>
     </div>
@@ -355,19 +465,32 @@ const plainMarkdownText = computed(() => {
       .trim()
 })
 
-const readingMinutes = computed(() => {
+const estimatedWords = computed(() => {
   const text = plainMarkdownText.value || articleSummary.value || article.value?.title || ''
   const cjkCount = (text.match(/[\u4e00-\u9fa5]/g) || []).length
   const latinWordCount = (text.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length
-  const estimatedWords = cjkCount + latinWordCount
-  return Math.max(1, Math.ceil(estimatedWords / 420))
+  return cjkCount + latinWordCount
+})
+
+const formattedWordCount = computed(() => {
+  const count = estimatedWords.value
+  if (count >= 10000) return `${(count / 10000).toFixed(1)}w`
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`
+  return String(count)
+})
+
+const readingMinutes = computed(() => {
+  return Math.max(1, Math.ceil(estimatedWords.value / 420))
 })
 
 const isLiked = ref(false)
 const isStarred = ref(false)
+const isLiking = ref(false)
+const isStarring = ref(false)
 const localLikes = ref(0)
 const localStars = ref(0)
 const localViews = ref(0)
+const authorAvatarFailed = ref(false)
 
 // 上一篇 / 下一篇 状态
 const prevArticle = ref(null)
@@ -375,6 +498,9 @@ const nextArticle = ref(null)
 
 const sysConfig = useSysConfigState()
 const ossHost = computed(() => sysConfig.value.ossHost)
+const authorBioText = computed(() => {
+  return article.value?.authorBio || sysConfig.value?.authorBio || '热爱技术与分享，记录开发与生活点滴。'
+})
 
 const isMobileTocOpen = ref(false)
 const isMobileActionMenuOpen = ref(false)
@@ -396,39 +522,47 @@ const READING_RESUME_AUTO_HIDE_MS = 8000
 
 const handleLike = async () => {
   if (!isLoggedIn.value) {
-    openGlobalAuth(true);
+    openGlobalAuth(true)
     return
   }
+  if (isLiking.value) return
+  isLiking.value = true
   try {
     const res = await $apiFetch(`/api/v1/article/like/${articleId.value}`, {method: 'POST'})
     if (res && res.code === 200) {
-      isLiked.value = res.data.isLiked;
-      localLikes.value = res.data.likes;
-      showToast(isLiked.value ? '👍 已录入共鸣槽！' : '♻️ 已取消共鸣。')
+      isLiked.value = res.data.isLiked
+      localLikes.value = res.data.likes
+      showToast(isLiked.value ? '点赞成功' : '已取消点赞', 'success')
     } else {
-      showToast(res.message)
+      showToast(res?.message || '点赞失败', 'error')
     }
   } catch (e) {
-    showToast('❌ 点赞失败')
+    showToast('点赞失败，请稍后重试', 'error')
+  } finally {
+    isLiking.value = false
   }
 }
 
 const handleStar = async () => {
   if (!isLoggedIn.value) {
-    openGlobalAuth(true);
+    openGlobalAuth(true)
     return
   }
+  if (isStarring.value) return
+  isStarring.value = true
   try {
     const res = await $apiFetch(`/api/v1/article/star/${articleId.value}`, {method: 'POST'})
     if (res && res.code === 200) {
-      isStarred.value = res.data.isStarred;
-      localStars.value = res.data.stars;
-      showToast(isStarred.value ? '⭐ 建立持久化索引成功！' : '♻️ 已释放索引。')
+      isStarred.value = res.data.isStarred
+      localStars.value = res.data.stars
+      showToast(isStarred.value ? '收藏成功' : '已取消收藏', 'success')
     } else {
-      showToast(res.message)
+      showToast(res?.message || '收藏失败', 'error')
     }
   } catch (e) {
-    showToast('❌ 收藏失败')
+    showToast('收藏失败，请稍后重试', 'error')
+  } finally {
+    isStarring.value = false
   }
 }
 
@@ -456,7 +590,7 @@ const copyShareLink = async () => {
     try {
       const copied = await copyTextToClipboard(window.location.href)
       if (!copied) throw new Error('Clipboard write returned false')
-      showToast('📋 分享链接已复制到系统剪贴板！')
+      showToast('分享链接已复制到剪贴板', 'success')
       return
     } catch (e) {
       console.warn('Clipboard API unavailable, using legacy fallback')
@@ -467,7 +601,7 @@ const copyShareLink = async () => {
     dummy.select();
     document.execCommand('copy');
     document.body.removeChild(dummy)
-    showToast('📋 分享链接已复制到系统剪贴板！')
+    showToast('分享链接已复制到剪贴板', 'success')
   }
 }
 
@@ -625,12 +759,18 @@ const openImagePreview = (img) => {
   previewImageUrl.value = img.currentSrc || img.src
   previewImageAlt.value = img.alt || article.value?.title || '文章图片'
   imagePreviewOpen.value = true
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = 'hidden'
+  }
 }
 
 const closeImagePreview = () => {
   if (!imagePreviewOpen.value || imagePreviewClosing.value) return
   imagePreviewClosing.value = true
   imagePreviewOpen.value = false
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = ''
+  }
   if (imagePreviewCloseTimer) clearTimeout(imagePreviewCloseTimer)
   imagePreviewCloseTimer = setTimeout(() => {
     previewImageUrl.value = ''
@@ -781,6 +921,7 @@ const isArticleFallback = ref(false)
 const applyArticlePayload = (payload) => {
   if (!payload) return
   article.value = payload.article
+  authorAvatarFailed.value = false
   markdownContent.value = payload.markdownContent
   localViews.value = payload.views
   localLikes.value = payload.likes
@@ -881,6 +1022,9 @@ watch(articleRenderContent, () => {
 })
 
 onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = ''
+  }
   if (typeof window !== 'undefined' && previousScrollRestoration && 'scrollRestoration' in window.history) {
     window.history.scrollRestoration = previousScrollRestoration
   }
@@ -895,8 +1039,8 @@ onBeforeUnmount(() => {
 })
 </script>
 <style>
-html {
-  scroll-padding-top: 104px;
+.article-page-root #comments-section {
+  scroll-margin-top: 96px;
 }
 
 .custom-md-catalog .md-editor-catalog-link {
@@ -1005,11 +1149,11 @@ html {
   transform: translateY(10px);
 }
 
-.dark :deep(.md-editor) {
+.dark .article-page-root .md-editor {
   background: transparent !important;
 }
 
-.dark :deep(.md-editor-preview-wrapper) {
+.dark .article-page-root .md-editor-preview-wrapper {
   padding: 0 !important;
 }
 
@@ -1026,10 +1170,20 @@ html {
 .article-readable .md-editor-preview h1,
 .article-readable .md-editor-preview h2,
 .article-readable .md-editor-preview h3,
-.article-readable .md-editor-preview h4 {
+.article-readable .md-editor-preview h4,
+.article-readable .md-editor-preview h5,
+.article-readable .md-editor-preview h6 {
   color: inherit;
   letter-spacing: 0;
   scroll-margin-top: 104px;
+}
+
+.article-readable .md-editor-preview table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .article-readable .md-editor-preview p {

@@ -1,25 +1,27 @@
 <template>
   <!--  <div class="w-full">-->
-  <div class="w-full min-h-screen bg-slate-50 dark:bg-[#030408] transition-colors duration-500">
+  <div class="w-full min-h-screen bg-slate-50 dark:bg-[#030408] text-slate-900 dark:text-zinc-100 transition-colors duration-500">
     <div v-if="isOfflineMode"
          class="bg-amber-500 text-zinc-950 text-xs py-1.5 px-4 text-center font-mono font-bold tracking-wider relative z-[60] flex items-center justify-center space-x-2">
       <span class="w-2 h-2 rounded-full bg-zinc-950 animate-pulse"></span>
-      <span>🔌 离线演示模式中：由于未连接到后端 API，已启用高保真本地 Mock 交互，您仍可流畅切换分类筛选。</span>
+      <span>离线演示模式中：当前未连接到后端服务，已启用本地演示数据，您仍可切换分类与标签筛选。</span>
     </div>
     <AppHeader
         :is-scrolled="isScrolled"
         :active-category="activeCategory"
         @category-select="handleCategorySelect"
     />
-    <section class="relative h-screen w-full flex flex-col justify-center items-center overflow-hidden bg-zinc-950">
+    <section class="relative min-h-[100svh] w-full flex flex-col justify-center items-center overflow-hidden bg-zinc-950 py-20 sm:py-0">
       <div class="absolute inset-0 z-0 select-none pointer-events-none">
         <img
-            :src="homeBackgroundImage?homeBackgroundImage:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920'"
+            v-if="!heroBgFailed"
+            :src="heroBackgroundSrc"
             class="w-full h-full object-cover brightness-[0.35] dark:brightness-[0.18] transition-all duration-700 scale-105"
-            alt="Tech Nebula"
+            alt="首页背景"
             fetchpriority="high"
             loading="eager"
             decoding="async"
+            @error="heroBgFailed = true"
         />
         <div
             class="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/40 to-slate-50 dark:to-zinc-950 transition-colors duration-500"></div>
@@ -74,50 +76,112 @@
       </div>
     </section>
 
-    <main id="main-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 scroll-mt-20">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <main id="main-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 sm:pb-16">
+      <!-- 手机端精简公告栏（桌面端由右侧侧边栏展示） -->
+      <div
+          v-if="noticeContent"
+          class="lg:hidden mb-5 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 shadow-sm flex items-start gap-2.5 text-xs">
+        <span class="mt-1.5 w-2 h-2 rounded-full bg-cyan-500 animate-pulse flex-shrink-0"></span>
+        <p class="text-slate-600 dark:text-zinc-300 leading-relaxed font-sans line-clamp-2">
+          <span class="font-bold text-slate-900 dark:text-zinc-100 mr-1">公告：</span>{{ noticeContent }}
+        </p>
+      </div>
 
-        <section class="lg:col-span-8 space-y-8">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 pb-4">
-            <h3 class="text-lg font-bold flex items-center text-slate-900 dark:text-zinc-100 transition-colors duration-300">
-              <span class="w-1.5 h-5 bg-blue-500 rounded-sm mr-2 flex-shrink-0"></span>
-              <span>{{ categoryArticleTitle }}</span>
-            </h3>
-            <span class="text-xs text-slate-400 dark:text-zinc-500">共 {{ totalArticles }} 篇</span>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+        <section class="lg:col-span-8 space-y-5 sm:space-y-8">
+          <div class="space-y-3 border-b border-slate-200 dark:border-zinc-800 pb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base sm:text-lg font-bold flex items-center text-slate-900 dark:text-zinc-100 transition-colors duration-300">
+                  <span class="w-1.5 h-5 bg-blue-500 rounded-sm mr-2 flex-shrink-0"></span>
+                  <span>{{ categoryArticleTitle }}</span>
+                </h3>
+                <button
+                    v-if="activeCategory !== 'all'"
+                    @click="handleCategorySelect('all')"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors cursor-pointer"
+                    title="清除分类筛选">
+                  <span>{{ activeCategory }}</span>
+                  <span class="text-xs leading-none">×</span>
+                </button>
+                <button
+                    v-if="activeTag"
+                    @click="clearTagFilter"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 border border-cyan-200/80 dark:border-cyan-800/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/40 transition-colors cursor-pointer"
+                    title="清除标签筛选">
+                  <span>#{{ activeTag }}</span>
+                  <span class="text-xs leading-none">×</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs text-slate-400 dark:text-zinc-500">共 {{ totalArticles }} 篇</span>
+                <button
+                    @click="isMobileFilterOpen = true"
+                    class="lg:hidden relative inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-300 active:scale-95 transition-all shadow-sm cursor-pointer"
+                    aria-label="打开文章筛选">
+                  <svg class="w-3.5 h-3.5 text-blue-500 dark:text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h18M6 12h12M10 19h4"/>
+                  </svg>
+                  <span>筛选</span>
+                  <span v-if="activeTag || activeCategory !== 'all'"
+                        class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 手机端横向可滑动分类快捷栏 -->
+            <div class="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
+              <button
+                  @click="handleCategorySelect('all')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 border cursor-pointer"
+                  :class="activeCategory === 'all' ? 'bg-blue-500 text-white border-blue-500 shadow-sm shadow-blue-500/20' : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200/80 dark:border-zinc-800'">
+                全部
+              </button>
+              <button
+                  v-for="cat in categories"
+                  :key="cat.id"
+                  @click="handleCategorySelect(cat.categoryName)"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 border cursor-pointer"
+                  :class="activeCategory === cat.categoryName ? 'bg-blue-500 text-white border-blue-500 shadow-sm shadow-blue-500/20' : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200/80 dark:border-zinc-800'">
+                {{ cat.categoryName }}
+              </button>
+            </div>
           </div>
 
-          <div class='space-y-6' v-if='pendingArticles && articles.length === 0 && !isOfflineMode'>
-            <div v-for="n in 3" :key="n" class="animate-pulse bg-white dark:bg-zinc-900 rounded-2xl p-6 h-48"></div>
+          <div class='space-y-4 sm:space-y-6' v-if='pendingArticles && articles.length === 0 && !isOfflineMode'>
+            <div v-for="n in 3" :key="n" class="animate-pulse bg-white dark:bg-zinc-900 rounded-2xl p-4 sm:p-6 h-44 sm:h-48"></div>
           </div>
 
           <div v-else-if="articles.length === 0"
-               class="text-center py-20 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-100 dark:border-zinc-800">
-            <p class="text-slate-400">暂无该分类下的文章内容</p>
+               class="text-center py-16 sm:py-20 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-100 dark:border-zinc-800">
+            <p class="text-slate-400">暂无匹配的文章内容</p>
           </div>
 
-          <div v-else class="space-y-6">
+          <div v-else class="space-y-4 sm:space-y-6">
             <article
                 v-for="item in articles"
                 :key="item.id"
-                class="group bg-white dark:bg-zinc-900 rounded-2xl border border-slate-100 dark:border-zinc-800/80 p-6 hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-6"
+                class="group bg-white dark:bg-zinc-900 rounded-2xl border border-slate-100 dark:border-zinc-800/80 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-4 sm:gap-6"
             >
               <div
-                  class="w-full md:w-48 h-36 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100 dark:bg-zinc-800 relative">
+                  v-if="hasValidCover(item)"
+                  class="w-full md:w-48 h-44 sm:h-36 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100 dark:bg-zinc-800 relative">
                 <NuxtLink :to="`/article/${item.id}`" class="block w-full h-full">
                   <img
-                      v-if="getAbsoluteUrl(item.coverUrl)"
-                      :src="getAbsoluteUrl(item.coverUrl)?getAbsoluteUrl(item.coverUrl):''"
+                      :src="getAbsoluteUrl(item.coverUrl)"
                       class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       :alt="item.title"
                       loading="lazy"
                       decoding="async"
+                      @error="markCoverFailed(item.id)"
                   />
                 </NuxtLink>
               </div>
 
               <div class="flex flex-col justify-between flex-1">
                 <div>
-                  <div class="flex items-center space-x-3 mb-2.5">
+                  <div class="flex items-center space-x-3 mb-2">
                     <span
                         v-if="isTopArticle(item)"
                         class="text-xs font-black px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-400 text-white shadow-sm shadow-rose-500/10">
@@ -131,7 +195,7 @@
                   </div>
 
                   <NuxtLink :to="`/article/${item.id}`">
-                    <h4 class="text-xl font-bold mb-2 group-hover:text-blue-500 transition-colors leading-snug cursor-pointer">
+                    <h4 class="text-base sm:text-xl font-bold mb-1.5 sm:mb-2 text-slate-900 dark:text-zinc-100 group-hover:text-blue-500 dark:group-hover:text-cyan-400 transition-colors leading-snug cursor-pointer">
                       {{ item.title }}
                     </h4>
                   </NuxtLink>
@@ -225,12 +289,12 @@
                         class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-purple-500/5 dark:bg-zinc-950/40 dark:hover:bg-purple-500/10 text-slate-600 dark:text-zinc-400 hover:text-purple-500 transition-colors group cursor-pointer">
                   <img
                       src="/github_login.png"
-                      alt="代码仓库"
+                      alt="Github"
                       class="w-5 h-5 object-contain flex-shrink-0 dark:invert transition-all duration-300"
                       loading="lazy"
                       decoding="async"
                   />
-                  <span class="font-bold">代码仓库</span>
+                  <span class="font-bold">Github</span>
                 </button>
                 <button @click="showWechat()"
                         class="flex flex-col items-center p-2 rounded-xl bg-slate-50 hover:bg-emerald-500/5 dark:bg-zinc-950/40 dark:hover:bg-emerald-500/10 text-slate-600 dark:text-zinc-400 hover:text-emerald-500 transition-colors group cursor-pointer">
@@ -340,7 +404,7 @@
               <div class="flex flex-col gap-1 text-slate-500">
                 <span class="text-[11px] uppercase tracking-wider text-slate-400">平台已稳定运行:</span>
                 <div
-                    class="text-slate-800 dark:text-zinc-300 font-bold bg-slate-50 dark:bg-zinc-950/60 px-3 py-1.5 rounded-lg text-center border border-slate-100 dark:border-zinc-800 text-[13px] tracking-wide text-blue-500 dark:text-cyan-400 shadow-inner">
+                    class="font-bold bg-slate-50 dark:bg-zinc-950/60 px-3 py-1.5 rounded-lg text-center border border-slate-100 dark:border-zinc-800 text-[13px] tracking-wide text-blue-500 dark:text-cyan-400 shadow-inner">
                   {{ runTimeStr }}
                 </div>
               </div>
@@ -351,27 +415,17 @@
       </div>
     </main>
 
-    <button
-        @click="isMobileFilterOpen = !isMobileFilterOpen"
-        class="lg:hidden fixed right-3 top-[58%] -translate-y-1/2 z-[91] w-10 h-10 rounded-2xl bg-white/95 dark:bg-zinc-900/95 border border-slate-200 dark:border-zinc-800 shadow-lg backdrop-blur-md flex items-center justify-center text-blue-500 dark:text-cyan-400 active:scale-95 transition-all"
-        aria-label="打开文章筛选">
-      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h18M6 12h12M10 19h4"/>
-      </svg>
-      <span v-if="activeTag || activeCategory !== 'all'"
-            class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white dark:border-zinc-900"></span>
-    </button>
+    <transition name="sheet-fade">
+      <div v-if="isMobileFilterOpen" class="fixed inset-0 z-[95] lg:hidden flex items-end select-none">
+        <div class="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm" @click="isMobileFilterOpen = false"></div>
 
-    <transition name="drawer-fade">
-      <div v-if="isMobileFilterOpen" class="fixed inset-0 z-[90] lg:hidden select-none">
-        <div class="absolute inset-0 bg-transparent" @click="isMobileFilterOpen = false"></div>
-
-        <div class="absolute right-14 top-[58%] -translate-y-1/2 w-[min(18rem,calc(100vw-5rem))] max-h-[65vh] bg-white/95 dark:bg-zinc-900/95 border border-slate-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl backdrop-blur-md p-4 flex flex-col overflow-hidden">
+        <div class="sheet-panel relative w-full max-h-[75dvh] bg-white dark:bg-zinc-900 border-t border-slate-200/80 dark:border-zinc-800 rounded-t-3xl shadow-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] flex flex-col overflow-hidden">
+          <div class="w-10 h-1 rounded-full bg-slate-200 dark:bg-zinc-700 mx-auto mb-3.5"></div>
           <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-            <h3 class="text-xs font-black text-slate-900 dark:text-zinc-100 tracking-wider">文章筛选</h3>
+            <h3 class="text-sm font-black text-slate-900 dark:text-zinc-100 tracking-wider">文章筛选</h3>
             <button
                 @click="isMobileFilterOpen = false"
-                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 flex items-center justify-center active:scale-95 transition-all"
+                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                 aria-label="关闭筛选">
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -386,16 +440,16 @@
                   <span class="w-1 h-3 bg-blue-500 rounded-sm mr-2"></span>文章分类
                 </h4>
               </div>
-              <div class="space-y-1 max-h-44 overflow-y-auto custom-scrollbar pr-0.5">
+              <div class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-0.5">
                 <button @click="handleMobileCategorySelect('all')"
-                        class="w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all"
-                        :class="activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/10 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
+                        class="w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer"
+                        :class="activeCategory === 'all' ? 'bg-blue-50 dark:bg-blue-900/15 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
                   <span>全部文章</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">{{ totalAllCount }}</span>
                 </button>
                 <button v-for="cat in categories" :key="cat.id" @click="handleMobileCategorySelect(cat.categoryName)"
-                        class="w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-all"
-                        :class="activeCategory === cat.categoryName ? 'bg-blue-50 dark:bg-blue-900/10 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
+                        class="w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer"
+                        :class="activeCategory === cat.categoryName ? 'bg-blue-50 dark:bg-blue-900/15 text-blue-500 font-bold' : 'bg-slate-50/70 dark:bg-zinc-950/30 text-slate-600 dark:text-zinc-400'">
                   <span>{{ cat.categoryName }}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">{{ cat.count || 0 }}</span>
                 </button>
@@ -410,18 +464,18 @@
                 <button
                     v-if="activeTag"
                     @click="handleMobileClearTagFilter"
-                    class="text-[10px] font-bold text-slate-400 dark:text-zinc-500">
+                    class="text-[11px] font-bold text-rose-500 cursor-pointer">
                   清除
                 </button>
               </div>
 
-              <div v-if="availableTags.length" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-0.5">
+              <div v-if="availableTags.length" class="flex flex-wrap gap-2 max-h-44 overflow-y-auto custom-scrollbar pr-0.5">
                 <button
                     v-for="tag in availableTags"
                     :key="tag.name"
                     @click="handleMobileTagSelect(tag.name)"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-all"
-                    :class="activeTag === tag.name ? 'bg-blue-50 dark:bg-cyan-950/20 border-blue-300 dark:border-cyan-700 text-blue-500 dark:text-cyan-400' : 'bg-slate-50 dark:bg-zinc-950/40 border-slate-100 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'">
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer"
+                    :class="activeTag === tag.name ? 'bg-blue-50 dark:bg-cyan-950/25 border-blue-300 dark:border-cyan-700 text-blue-500 dark:text-cyan-400' : 'bg-slate-50 dark:bg-zinc-950/40 border-slate-100 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'">
                   <span>#{{ tag.name }}</span>
                   <span v-if="tag.count !== undefined" class="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white dark:bg-zinc-900 text-slate-400">
                     {{ tag.count }}
@@ -441,6 +495,7 @@
     <footer
         class="bg-white dark:bg-zinc-900 border-t border-slate-100 dark:border-zinc-800 py-12 text-center transition-colors duration-300">
       <div
+          v-if="icpRecord"
           class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400 dark:text-zinc-500 font-sans tracking-wide">
 
         <a href="https://beian.miit.gov.cn/"
@@ -474,15 +529,45 @@ const pageSize = ref(6)
 const hasMoreArticles = ref(true)
 
 const sysConfig = useSysConfigState()
+const heroBgFailed = ref(false)
+const failedCoverIds = ref(new Set())
+
+const hasValidCover = (item) => {
+  return Boolean(item?.coverUrl && getAbsoluteUrl(item.coverUrl) && !failedCoverIds.value.has(item.id))
+}
+
+const markCoverFailed = (id) => {
+  const next = new Set(failedCoverIds.value)
+  next.add(id)
+  failedCoverIds.value = next
+}
+
+const copyContactAndToast = async (label, value, suffix = '', type = 'success') => {
+  if (!value) {
+    showToast(`暂未配置${label}联系方式`, 'info')
+    return
+  }
+  let copied = false
+  if (import.meta.client && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value)
+      copied = true
+    } catch {
+      copied = false
+    }
+  }
+  const copiedTip = copied ? '（已复制）' : ''
+  showToast(`${label}：${value}${suffix}${copiedTip}`, type)
+}
 
 const showWechat = () => {
-  showToast(`💬 微信联系方式：${masterWechat.value}（请备注来意）`, 'success')
+  copyContactAndToast('微信', 'Acolasia0107', '，请备注来意', 'success')
 }
 const showQQ = () => {
-  showToast('🐧 QQ 联系方式：' + masterQQ.value, 'success')
+  copyContactAndToast('QQ', masterQQ.value, '', 'success')
 }
 const showGithub = () => {
-  showToast('💻 代码仓库地址：' + masterGithub.value, 'info')
+  copyContactAndToast('Github', 'jinran07', '', 'info')
 }
 
 let typeWriterTimer = null
@@ -628,8 +713,11 @@ const loadCategories = async () => {
   }
 }
 
+let articleRequestSeq = 0
+
 const loadNextArticlesPage = async () => {
   if (pendingArticles.value || !hasMoreArticles.value) return
+  const requestSeq = ++articleRequestSeq
   pendingArticles.value = true
   try {
     const activeCatId = activeCategory.value === 'all' ? undefined : categoriesList.value.find(c => c.categoryName === activeCategory.value)?.id
@@ -643,6 +731,7 @@ const loadNextArticlesPage = async () => {
         status: 1
       }
     })
+    if (requestSeq !== articleRequestSeq) return
     if (res && res.code === 200 && res.data) {
       const rawRecords = res.data.records || res.data.list || (Array.isArray(res.data) ? res.data : [])
       const records = normalizeArticleRecords(rawRecords)
@@ -659,13 +748,16 @@ const loadNextArticlesPage = async () => {
       }
     }
   } catch (e) {
+    if (requestSeq !== articleRequestSeq) return
     isOfflineMode.value = true
     hasMoreArticles.value = false
   } finally {
-    pendingArticles.value = false
-    nextTick(() => {
-      setupArticleScrollSensor()
-    })
+    if (requestSeq === articleRequestSeq) {
+      pendingArticles.value = false
+      nextTick(() => {
+        setupArticleScrollSensor()
+      })
+    }
   }
 }
 
@@ -711,6 +803,7 @@ const availableTags = computed(() => {
 const formatDate = (dateStr) => dateStr ? dateStr.substring(0, 10) : '-'
 
 const resetArticlePagination = () => {
+  articleRequestSeq++
   articleRecords.value = []
   pageNum.value = 1
   hasMoreArticles.value = true
@@ -758,7 +851,11 @@ const handleCategorySelect = async (categoryName) => {
 }
 
 const handleTagSelect = async (tag) => {
-  if (!tag || activeTag.value === tag) return
+  if (!tag) return
+  if (activeTag.value === tag) {
+    await clearTagFilter()
+    return
+  }
   activeTag.value = tag
   resetArticlePagination()
   if (typeof window !== 'undefined' && window.scrollY < window.innerHeight - 100) scrollToContent()
@@ -792,7 +889,14 @@ const handleMobileClearTagFilter = async () => {
 }
 
 const scrollToContent = () => {
-  document.getElementById('main-content')?.scrollIntoView({behavior: 'smooth'})
+  if (typeof window === 'undefined') return
+  const mainEl = document.getElementById('main-content')
+  if (!mainEl) return
+  const targetTop = mainEl.getBoundingClientRect().top + window.scrollY
+  window.scrollTo({
+    top: Math.max(0, Math.round(targetTop)),
+    behavior: 'smooth'
+  })
 }
 
 const runTimeStr = ref('00天 00时 00分 00秒')
@@ -802,8 +906,9 @@ const handleWindowScroll = () => {
 }
 
 const calculateSystemRunTime = () => {
-  const diff = Date.now() - createSiteTime.value
-  if (diff <= 0) return
+  if (!createSiteTime.value) return
+  const diff = Date.now() - Number(createSiteTime.value)
+  if (Number.isNaN(diff) || diff <= 0) return
   const oneDay = 24 * 60 * 60 * 1000, oneHour = 60 * 60 * 1000, oneMinute = 60 * 1000
   const days = Math.floor(diff / oneDay), hours = Math.floor((diff % oneDay) / oneHour),
       minutes = Math.floor((diff % oneHour) / oneMinute), seconds = Math.floor((diff % oneMinute) / 1000)
@@ -822,9 +927,12 @@ useSeoMeta({
   ogType: 'website'
 })
 const homeBackgroundImage = computed(() => sysConfig.value.homeBackgroundImage)
-const masterWechat = computed(() => sysConfig.value.masterWechat)
+const heroBackgroundSrc = computed(() => (
+  homeBackgroundImage.value
+    ? getAbsoluteUrl(homeBackgroundImage.value)
+    : 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920'
+))
 const masterQQ = computed(() => sysConfig.value.masterQQ)
-const masterGithub = computed(() => sysConfig.value.masterGithub)
 const icpRecord = computed(() => sysConfig.value.icpRecord)
 
 onMounted(() => {
@@ -867,12 +975,31 @@ onBeforeUnmount(() => {
   mask-image: radial-gradient(circle at center, black 40%, transparent 95%);
 }
 
-.drawer-fade-enter-active, .drawer-fade-leave-active {
-  transition: all 0.3s ease;
+.sheet-fade-enter-active, .sheet-fade-leave-active {
+  transition: opacity 0.25s ease;
 }
 
-.drawer-fade-enter-from, .drawer-fade-leave-to {
+.sheet-fade-enter-active .sheet-panel,
+.sheet-fade-leave-active .sheet-panel {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sheet-fade-enter-from, .sheet-fade-leave-to {
   opacity: 0;
+}
+
+.sheet-fade-enter-from .sheet-panel,
+.sheet-fade-leave-to .sheet-panel {
+  transform: translateY(100%);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {

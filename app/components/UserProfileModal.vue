@@ -155,6 +155,16 @@
             <div>正在同步账号安全状态...</div>
           </div>
 
+          <div v-else-if="profileLoadError && hasPassword === null" class="py-10 text-center text-slate-400 dark:text-zinc-500 space-y-3">
+            <div class="text-xs">账号安全状态同步失败，请重试。</div>
+            <button
+                @click="fetchLatestProfile"
+                class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              重新加载
+            </button>
+          </div>
+
           <!-- 分支 A：第三方快捷登录用户，首次设置登录账号与初始密码 -->
           <template v-else-if="hasPassword === false">
             <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-[11px] text-amber-700 dark:text-amber-300 font-sans leading-relaxed">
@@ -283,7 +293,8 @@ const hasSentCode = ref(false)
 let timerId = null
 
 const globalUserInfo = useState('global_auth_user_info_data')
-const hasPassword = ref(true)
+const hasPassword = ref(null)
+const profileLoadError = ref(false)
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]{4,32}$/
 
@@ -333,13 +344,19 @@ const syncProfileToLocal = (userData) => {
 
 const fetchLatestProfile = async () => {
   profileLoading.value = true
+  profileLoadError.value = false
   try {
     const res = await $apiFetch('/api/v1/sys/user/profile', { method: 'GET' })
     if (res && res.code === 200 && res.data) {
       syncProfileToLocal(res.data)
+    } else if (hasPassword.value === null) {
+      profileLoadError.value = true
     }
   } catch (err) {
     console.warn('获取个人资料失败，使用本地缓存回填:', err?.message || err)
+    if (hasPassword.value === null) {
+      profileLoadError.value = true
+    }
   } finally {
     profileLoading.value = false
   }

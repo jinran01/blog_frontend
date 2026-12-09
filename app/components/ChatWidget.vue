@@ -1,8 +1,8 @@
 <template>
-  <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end font-mono select-none">
+  <div class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end font-mono select-none">
     <transition name="chat-slide">
       <div v-if="isChatExpanded"
-           class="w-[calc(100vw-32px)] sm:w-[380px] h-[440px] sm:h-[480px] mb-4 bg-white/95 dark:bg-zinc-900/95 border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-2xl backdrop-blur-md flex flex-col justify-between space-y-3 relative">
+           class="w-[calc(100vw-32px)] sm:w-[380px] h-[min(440px,calc(100dvh-7rem))] sm:h-[480px] mb-3 sm:mb-4 bg-white/95 dark:bg-zinc-900/95 border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-2xl backdrop-blur-md flex flex-col justify-between space-y-3 relative">
 
         <div class="flex justify-between items-center border-b border-slate-100 dark:border-zinc-800 pb-2">
           <h4 class="text-sm font-black text-slate-800 dark:text-zinc-200 flex items-center">
@@ -17,7 +17,7 @@
 
         <div ref="chatMsgPoolRef"
              @scroll.passive="handleChatScroll"
-             class="flex-1 overflow-y-auto pr-1 space-y-3 max-h-[310px] sm:max-h-[350px] custom-scrollbar">
+             class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3 custom-scrollbar">
           <div v-if="isLoadingHistory && chatMessages.length === 0"
                class="h-full min-h-[160px] flex flex-col items-center justify-center text-center text-xs text-slate-400 dark:text-zinc-500 space-y-1.5 font-sans">
             <span class="animate-spin text-base">⏳</span>
@@ -295,6 +295,11 @@ const loadOlderChatHistory = async () => {
   if (isLoadingOlderHistory.value || isLoadingHistory.value || !hasMoreHistory.value || nextBeforeId.value == null) {
     return
   }
+  if (chatMessages.value.length >= MAX_CHAT_MESSAGES) {
+    hasMoreHistory.value = false
+    nextBeforeId.value = null
+    return
+  }
   const el = chatMsgPoolRef.value
   const prevScrollHeight = el ? el.scrollHeight : 0
   const prevScrollTop = el ? el.scrollTop : 0
@@ -310,13 +315,17 @@ const loadOlderChatHistory = async () => {
     })
     if (res && res.code === 200) {
       const { records, hasMore, nextBeforeId: cursor } = parseHistoryResponse(res.data)
+      let reachedLimit = false
       if (records.length > 0) {
-        chatMessages.value = mergeUniqueMessages(chatMessages.value, records, 'prepend')
-        if (chatMessages.value.length > MAX_CHAT_MESSAGES) {
-          chatMessages.value = chatMessages.value.slice(0, MAX_CHAT_MESSAGES)
+        const merged = mergeUniqueMessages(chatMessages.value, records, 'prepend')
+        if (merged.length >= MAX_CHAT_MESSAGES) {
+          chatMessages.value = merged.slice(-MAX_CHAT_MESSAGES)
+          reachedLimit = true
+        } else {
+          chatMessages.value = merged
         }
       }
-      hasMoreHistory.value = hasMore && records.length > 0
+      hasMoreHistory.value = !reachedLimit && hasMore && records.length > 0
       nextBeforeId.value = hasMoreHistory.value ? cursor : null
 
       await nextTick()

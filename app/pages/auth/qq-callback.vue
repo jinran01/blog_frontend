@@ -31,7 +31,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from '#app'
 import { $apiFetch } from "~/composables/useApi.js"
 import { consumeAuthRedirect, useIsLoginState, useUserInfoState, emitLoginSuccessRefresh } from "~/composables/userAuth.js"
@@ -45,6 +45,14 @@ const statusTitle = ref('QQ 授权登录中')
 const statusDesc = ref('正在连接 QQ 互联验证身份信息，请勿关闭或刷新页面...')
 const authStatus = ref('初始化中')
 const currentCode = ref('')
+let redirectTimer = null
+
+const scheduleRedirect = (delay) => {
+  if (redirectTimer) clearTimeout(redirectTimer)
+  redirectTimer = setTimeout(() => {
+    router.push(consumeAuthRedirect('/'))
+  }, delay)
+}
 
 onMounted(async () => {
   // 1. 直接从 URL 取出 authorization code 与 state，交由后端统一校验（兼容移动端 QQ 跳转）
@@ -58,12 +66,11 @@ onMounted(async () => {
       : '缺少安全状态码参数，已自动阻断本次授权登录。'
     authStatus.value = !code ? '缺少授权码' : '缺少状态码'
 
-    // 3秒后安全降级回弹至登录前页面
-    setTimeout(() => router.push(consumeAuthRedirect('/')), 3000)
+    scheduleRedirect(3000)
     return
   }
 
-  currentCode.value = code
+  currentCode.value = String(code)
   authStatus.value = '正在换取登录凭证'
   statusTitle.value = '正在验证身份信息'
 
@@ -94,21 +101,23 @@ onMounted(async () => {
       emitLoginSuccessRefresh()
 
       // 6. 丝滑重定向回登录前页面
-      setTimeout(() => {
-        router.push(consumeAuthRedirect('/'))
-      }, 1200)
+      scheduleRedirect(1200)
     } else {
-      throw new Error(res.message || '后端网关拒绝了本次握手')
+      throw new Error(res?.message || '后端网关拒绝了本次握手')
     }
   } catch (err) {
     console.error("🚨 QQ回调中枢崩溃:", err)
     authStatus.value = '登录连接异常'
     statusTitle.value = '授权登录失败'
-    statusDesc.value = `登录校验失败：${err.message || '服务器暂未响应，请稍后重试'}`
+    statusDesc.value = `登录校验失败：${err?.message || '服务器暂未响应，请稍后重试'}`
 
     // 失败降级回弹
-    setTimeout(() => router.push(consumeAuthRedirect('/')), 3500)
+    scheduleRedirect(3500)
   }
+})
+
+onBeforeUnmount(() => {
+  if (redirectTimer) clearTimeout(redirectTimer)
 })
 </script>
 

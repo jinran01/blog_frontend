@@ -223,7 +223,16 @@ const mockFriendsList = [
 ]
 
 const apiBase = useApiBase()
+const loading = ref(false)
+const friendsList = ref([])
 const isFriendsFallback = ref(false)
+
+const normalizeFriendsList = (data) => {
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.records)) return data.records
+  if (Array.isArray(data?.list)) return data.list
+  return []
+}
 
 const fetchFriendsData = async () => {
   if (import.meta.server && !apiBase.value) {
@@ -232,19 +241,31 @@ const fetchFriendsData = async () => {
   try {
     const res = await $apiFetch('/api/v1/public/links/list')
     if (res && res.code === 200) {
-      return { list: res.data || [], isFallback: false }
+      return { list: normalizeFriendsList(res.data), isFallback: false }
     }
   } catch (e) {
-    console.warn("🚨 友链网关同步受限，启用本地沙箱缓存:")
+    console.warn('🚨 友链网关同步受限，启用本地沙箱缓存:', e?.message || e)
   }
   return { list: mockFriendsList, isFallback: true }
 }
 
-const { data: initialFriendsData, pending: loading, refresh: refreshFriends } = await useAsyncData('friends-list-data', fetchFriendsData, {
+const { data: initialFriendsData } = await useAsyncData('friends-list-data', fetchFriendsData, {
   default: () => ({ list: [], isFallback: true })
 })
-const friendsList = computed(() => initialFriendsData.value?.list || [])
+
+friendsList.value = initialFriendsData.value?.list || []
 isFriendsFallback.value = Boolean(initialFriendsData.value?.isFallback)
+
+const loadFriendsOnClient = async () => {
+  loading.value = true
+  try {
+    const result = await fetchFriendsData()
+    friendsList.value = result.list
+    isFriendsFallback.value = result.isFallback
+  } finally {
+    loading.value = false
+  }
+}
 
 const submitFriendApply = async () => {
   if (!friendForm.value.linkName.trim() || !friendForm.value.linkUrl.trim() || !friendForm.value.linkAvatar.trim() || !friendForm.value.email.trim()) {
@@ -308,7 +329,7 @@ const scrollToApplySection = () => {
 onMounted(() => {
   syncAuthWithStorage()
   if (isFriendsFallback.value || friendsList.value.length === 0) {
-    refreshFriends()
+    loadFriendsOnClient()
   }
 })
 </script>

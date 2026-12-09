@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed bottom-4 left-4 z-40 flex items-end select-none font-mono">
+  <div class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 flex items-end select-none font-mono">
     <div
         @click="isPlayerExpanded = !isPlayerExpanded"
         :class="[isAudioPlaying ? 'animate-[spin_6s_linear_infinite]' : '', isPlayerExpanded ? 'translate-x-[-15px] rotate-[-45deg] opacity-0 pointer-events-none' : '']"
