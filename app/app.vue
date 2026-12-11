@@ -1,5 +1,6 @@
 <template>
   <div>
+    <NuxtLoadingIndicator color="linear-gradient(to right, #2563eb, #06b6d4)" :height="2" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
@@ -47,6 +48,68 @@ onMounted(() => {
 </script>
 
 <style>
+/* 全局暗浅色系统控件配色同步 */
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+/* 全站自定义细窄圆角滚动条（Chrome / Edge / Safari） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.65);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgba(37, 99, 235, 0.85);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html.dark::-webkit-scrollbar-thumb,
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.42);
+}
+
+html.dark::-webkit-scrollbar-thumb:hover,
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.6);
+}
+
+html.dark::-webkit-scrollbar-thumb:active,
+html.dark ::-webkit-scrollbar-thumb:active {
+  background: rgba(6, 182, 212, 0.85);
+}
+
+/* Firefox 兜底：避免覆盖 Chromium 的 ::-webkit-scrollbar 自定义样式 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  }
+  html.dark * {
+    scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+  }
+}
+
 /* 全局页面过渡微光动画 */
 .page-enter-active, .page-leave-active {
   transition: all 0.3s ease;

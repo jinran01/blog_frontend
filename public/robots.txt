@@ -1,4 +1,5 @@
 User-Agent: *
-Disallow:
+Disallow: /auth/
+Disallow: /maintenance
 
 Sitemap: https://www.aifiee.cn/sitemap.xml

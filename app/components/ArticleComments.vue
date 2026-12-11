@@ -145,7 +145,7 @@
                   作者
                 </span>
               </div>
-              <span class="text-[10px] font-mono text-zinc-400 flex-shrink-0">{{ comment.time }}</span>
+              <span class="text-[10px] font-mono text-zinc-400 flex-shrink-0">{{ formatDateTime(comment.time) }}</span>
             </div>
 
             <p class="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap break-words">{{ comment.content }}</p>
@@ -258,7 +258,7 @@
                     作者
                   </span>
                 </div>
-                <span class="text-[10px] font-mono text-zinc-400 flex-shrink-0">{{ reply.time }}</span>
+                <span class="text-[10px] font-mono text-zinc-400 flex-shrink-0">{{ formatDateTime(reply.time) }}</span>
               </div>
 
               <p class="text-zinc-600 dark:text-zinc-300 leading-relaxed text-xs whitespace-pre-wrap break-words">
@@ -340,10 +340,6 @@ const props = defineProps({
   articleId: {
     type: [String, Number],
     required: true
-  },
-  authorNickname: {
-    type: String,
-    default: ''
   }
 })
 
@@ -402,9 +398,7 @@ const markAvatarBroken = (avatar) => {
   brokenAvatarMap.value = { ...brokenAvatarMap.value, [avatar]: true }
 }
 
-const isAuthor = (item) => {
-  return Boolean(props.authorNickname && item?.nickname && item.nickname === props.authorNickname)
-}
+const isAuthor = (item) => item?.isAuthor === true
 
 const splitReplyContent = (content) => {
   const raw = String(content || '')

@@ -408,7 +408,7 @@ const sendEmailCode = async () => {
     })
 
     if (res && res.code === 200) {
-      showToast('🚀 验证码已成功发送！请前往您的邮箱查收。', 'success')
+      showToast('验证码已成功发送，请前往邮箱查收。', 'success')
       hasSentCode.value = true
       countdown.value = 60
       if (timerId) clearInterval(timerId)
@@ -423,7 +423,7 @@ const sendEmailCode = async () => {
       showToast('发送受限: ' + (res?.message || '未知错误'), 'error')
     }
   } catch (err) {
-    showToast('🚨 通道猝死：邮件服务器网关单方面重置。', 'error')
+    showToast('邮件服务连接异常，请稍后重试。', 'error')
   } finally {
     codeLoading.value = false
   }
@@ -458,7 +458,7 @@ const submitProfileUpdate = async () => {
     })
 
     if (res && res.code === 200) {
-      showToast('🎉 个人资料修改成功！验证通过。', 'success')
+      showToast('个人资料修改成功！', 'success')
       const { emailCode: _ignored, ...safeProfileFields } = profileForm.value
       const updatedUser = { ...globalUserInfo.value, ...safeProfileFields }
       localStorage.setItem('blog_userInfo', JSON.stringify(updatedUser))
@@ -468,7 +468,7 @@ const submitProfileUpdate = async () => {
       showToast('更新拒绝: ' + (res?.message || '未知错误'), 'error')
     }
   } catch (err) {
-    showToast('🚨 传输失败：远端套接字断开。', 'error')
+    showToast('网络异常，资料保存失败。', 'error')
   } finally {
     submitLoading.value = false
   }
@@ -480,12 +480,12 @@ const handleAvatarUpload = async (e) => {
   const file = e.target.files?.[0]
   if (!file) return
   if (!file.type || !file.type.startsWith('image/')) {
-    showToast('⚠️ 仅支持上传图片格式文件（JPG/PNG/WEBP/GIF）', 'warning')
+    showToast('仅支持上传图片格式文件（JPG/PNG/WEBP/GIF）。', 'warning')
     e.target.value = ''
     return
   }
   if (file.size > MAX_AVATAR_SIZE) {
-    showToast('⚠️ 头像图片大小不能超过 2MB', 'warning')
+    showToast('头像图片大小不能超过 2MB。', 'warning')
     e.target.value = ''
     return
   }
@@ -515,11 +515,11 @@ const handleAvatarUpload = async (e) => {
 
       if (response.ok) {
         profileForm.value.avatar = `${finalKey}`
-        showToast('🚀 头像直传成功！')
+        showToast('头像上传成功！', 'success')
       }
     }
   } catch (err) {
-    showToast('❌ 直传错误', 'error')
+    showToast('头像上传失败，请稍后重试。', 'error')
     console.error(err)
   } finally {
     submitLoading.value = false
@@ -556,7 +556,7 @@ const submitInitialCredentials = async () => {
     })
 
     if (res && res.code === 200) {
-      showToast('🎉 设置成功！后续也可直接使用用户名/邮箱 + 密码登录。', 'success')
+      showToast('设置成功！后续也可直接使用用户名/邮箱 + 密码登录。', 'success')
       initialCredForm.value.newPassword = ''
       initialCredForm.value.confirmPassword = ''
       await fetchLatestProfile()
@@ -608,7 +608,7 @@ const submitPasswordChange = async () => {
     if (res && res.code === 200) {
       passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
       showProfileModal.value = false
-      await logoutUser('🎉 密码修改成功，请使用新密码重新登录。')
+      await logoutUser('密码修改成功，请使用新密码重新登录。')
       openGlobalAuth(true)
     } else {
       showToast(res?.message || '密码修改失败，请检查原密码是否正确。', 'error')

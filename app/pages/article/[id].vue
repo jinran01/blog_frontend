@@ -96,7 +96,7 @@
                 </span>
               </span>
               <span class="flex-shrink-0">•</span>
-              <span class="flex-shrink-0 font-mono">{{ article.createTime }}</span>
+              <span class="flex-shrink-0 font-mono">{{ formatDateTime(article.createTime) }}</span>
               <span v-if="article.categoryName" class="flex-shrink-0">•</span>
               <span v-if="article.categoryName" class="px-2 py-0.5 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 rounded text-[11px] font-bold flex-shrink-0">
                 {{ article.categoryName }}
@@ -225,7 +225,7 @@
           </div>
         </div>
 
-        <ArticleComments v-if="article" :article-id="articleId" :author-nickname="article.nickname || ''" />
+        <ArticleComments v-if="article" :article-id="articleId" />
       </section>
 
       <aside v-if="article || loading" class="col-span-12 lg:col-span-3 space-y-6 lg:sticky lg:top-24 z-20">

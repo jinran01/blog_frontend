@@ -2,9 +2,10 @@
   <Transition name="global-toast-fade">
     <div
         v-if="toast.show"
+        @click="toast.show = false"
         role="status"
         aria-live="polite"
-        class="global-toast-container bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border text-slate-800 dark:text-zinc-100 transition-colors duration-300"
+        class="global-toast-container bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border text-slate-800 dark:text-zinc-100 cursor-pointer transition-colors duration-300"
         :class="toastContainerClass"
     >
       <span class="toast-icon-badge" :class="toastIconClass" aria-hidden="true">

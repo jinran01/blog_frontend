@@ -228,7 +228,7 @@ const toggleAudioPlay = () => {
       isAudioPlaying.value = true
       audioErrorSkipCount = 0
     }).catch(() => {
-      showToast('⚠️ 浏览器安全拦截或当前歌曲不可播，请尝试切歌。', 'warning')
+      showToast('浏览器安全拦截或当前歌曲不可播，请尝试切歌。', 'warning')
     })
   }
 }
@@ -244,7 +244,7 @@ const handleAudioError = () => {
   } else {
     isAudioPlaying.value = false
     audioErrorSkipCount = 0
-    showToast('⚠️ 当前歌单音频源暂不可用，请稍后再试。', 'warning')
+    showToast('当前歌单音频源暂不可用，请稍后再试。', 'warning')
   }
 }
 

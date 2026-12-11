@@ -6,15 +6,27 @@
 
       <div class="flex flex-col items-center text-center space-y-6">
         <div class="relative w-16 h-16 flex items-center justify-center">
-          <div class="absolute inset-0 rounded-full border-4 border-purple-100 dark:border-purple-950 animate-ping opacity-75"></div>
-          <div class="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin"></div>
-          <img src="/github_login.png" alt="GitHub" class="w-7 h-7 object-contain z-10 dark:invert" />
+          <template v-if="phase === 'loading'">
+            <div class="absolute inset-0 rounded-full border-4 border-purple-100 dark:border-purple-950 animate-ping opacity-75"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin"></div>
+            <img src="/github_login.png" alt="GitHub" class="w-7 h-7 object-contain z-10 dark:invert" />
+          </template>
+          <div v-else-if="phase === 'success'" class="w-16 h-16 rounded-full bg-emerald-500/15 border-2 border-emerald-500/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div v-else class="w-16 h-16 rounded-full bg-rose-500/15 border-2 border-rose-500/40 flex items-center justify-center text-rose-600 dark:text-rose-400">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </div>
         </div>
 
         <div class="space-y-2">
-          <h2 class="text-sm font-black text-slate-900 dark:text-zinc-100 tracking-widest uppercase">
+          <h1 class="text-sm font-black text-slate-900 dark:text-zinc-100 tracking-widest uppercase">
             {{ statusTitle }}
-          </h2>
+          </h1>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400 max-w-[280px] leading-relaxed font-sans">
             {{ statusDesc }}
           </p>
@@ -23,8 +35,16 @@
         <div class="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-100 dark:border-zinc-800 rounded-xl p-4 text-left space-y-1.5 text-[10px] text-slate-400 dark:text-zinc-500">
           <div>【登录方式】：GitHub 快捷授权登录</div>
           <div>【当前状态】：{{ authStatus }}</div>
-          <div class="truncate">【凭证校验】：{{ currentCode ? '授权码已接收，正在校验...' : '等待授权回调...' }}</div>
+          <div class="truncate">【凭证校验】：{{ currentCode ? '授权码已接收' : '等待授权回调...' }}</div>
         </div>
+
+        <button
+            v-if="phase === 'error'"
+            @click="redirectNow"
+            class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+        >
+          立即返回
+        </button>
       </div>
     </div>
   </div>
@@ -36,20 +56,32 @@ import { useRoute, useRouter } from '#app'
 import { $apiFetch } from "~/composables/useApi.js"
 import { consumeAuthRedirect, emitLoginSuccessRefresh, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
 
+useSeoMeta({
+  title: 'GitHub 授权登录',
+  robots: 'noindex, nofollow'
+})
+
 const route = useRoute()
 const router = useRouter()
 
+const phase = ref('loading')
 const statusTitle = ref('GitHub 授权登录中')
 const statusDesc = ref('正在连接 GitHub 验证身份信息，请勿关闭或刷新页面...')
 const authStatus = ref('初始化中')
 const currentCode = ref('')
 let redirectTimer = null
 
+const redirectNow = () => {
+  if (redirectTimer) {
+    clearTimeout(redirectTimer)
+    redirectTimer = null
+  }
+  router.push(consumeAuthRedirect('/'))
+}
+
 const scheduleRedirect = (delay) => {
   if (redirectTimer) clearTimeout(redirectTimer)
-  redirectTimer = setTimeout(() => {
-    router.push(consumeAuthRedirect('/'))
-  }, delay)
+  redirectTimer = setTimeout(redirectNow, delay)
 }
 
 onMounted(async () => {
@@ -58,6 +90,7 @@ onMounted(async () => {
   const state = route.query.state
 
   if (!code || !state) {
+    phase.value = 'error'
     statusTitle.value = '授权校验未通过'
     statusDesc.value = !code
       ? '未能获取到有效的授权凭证，本次登录请求已被拒绝。'
@@ -79,6 +112,7 @@ onMounted(async () => {
     })
 
     if (res && res.code === 200) {
+      phase.value = 'success'
       authStatus.value = '登录成功，正在同步数据'
       statusTitle.value = '登录成功'
       statusDesc.value = '授权成功！正在同步您的账号信息，即将返回登录前页面...'
@@ -95,6 +129,7 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error('🚨 GitHub 回调处理异常:', err)
+    phase.value = 'error'
     authStatus.value = '登录连接异常'
     statusTitle.value = '授权登录失败'
     statusDesc.value = `登录校验失败：${err?.message || '服务器暂未响应，请稍后重试'}`

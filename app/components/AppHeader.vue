@@ -69,12 +69,20 @@
             <input
                 v-model="searchKeyword"
                 type="text"
-                placeholder="搜索文章...（回车）"
+                placeholder="搜索文章..."
                 @keyup.enter="triggerSearch"
                 :class="[isScrolled ? 'bg-slate-100 dark:bg-zinc-800/80 border-slate-200 dark:border-zinc-700/60 text-slate-900 dark:text-zinc-100' : 'bg-white/10 border-white/10 text-white placeholder-white/50 backdrop-blur-sm focus:bg-white/20']"
-                class="w-40 focus:w-60 px-3 py-1.5 rounded-xl border text-xs transition-all duration-300 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400 font-sans shadow-inner"
+                class="w-44 focus:w-64 pl-3 pr-14 py-1.5 rounded-xl border text-xs transition-all duration-300 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400 font-sans shadow-inner"
             />
-            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] opacity-40 font-mono pointer-events-none">↵</span>
+            <button
+                type="button"
+                @click="openDirectEmptySearchModal"
+                :class="[isScrolled ? 'bg-white/80 dark:bg-zinc-900/80 border-slate-200 dark:border-zinc-700 text-slate-400 dark:text-zinc-400' : 'bg-white/10 border-white/15 text-white/70']"
+                class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border text-[10px] font-mono leading-none hover:opacity-100 transition-opacity cursor-pointer"
+                title="快捷键 Ctrl+K / ⌘K 打开全文搜索"
+            >
+              {{ searchShortcutLabel }}
+            </button>
           </div>
 
           <!-- 小屏搜索按钮 -->
@@ -94,34 +102,78 @@
             <button
                 v-if="!isLoggedIn"
                 @click="openGlobalAuth(true)"
-                :class="[isScrolled ? 'border-slate-200 text-slate-600 hover:border-blue-500 hover:text-blue-500 dark:border-zinc-800 dark:text-zinc-400' : 'border-white/20 text-white hover:border-white bg-white/5 backdrop-blur-sm']"
-                class="px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer"
+                :class="[
+                  isScrolled
+                    ? 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white border-transparent shadow-sm shadow-blue-500/20'
+                    : 'bg-white/15 hover:bg-white/25 text-white border-white/25 backdrop-blur-md shadow-sm'
+                ]"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-sans font-bold tracking-wide transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer"
             >
-              [ 登录 ]
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+              <span>登录</span>
             </button>
 
             <div
                 v-else
-                :class="[isScrolled ? 'bg-slate-100/80 dark:bg-zinc-800/80 border-slate-200/60 dark:border-zinc-700/60 text-slate-700 dark:text-zinc-300' : 'bg-white/10 border-white/10 text-white backdrop-blur-sm']"
-                class="flex items-center space-x-2.5 px-3 py-1.5 rounded-xl border text-xs font-mono min-w-0 max-w-full overflow-hidden"
+                :class="[isScrolled ? 'bg-slate-100/85 dark:bg-zinc-800/85 border-slate-200/70 dark:border-zinc-700/70 text-slate-700 dark:text-zinc-300' : 'bg-white/12 border-white/15 text-white backdrop-blur-md']"
+                class="flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs font-sans min-w-0 max-w-full"
             >
-              <span class="inline-flex items-center gap-1.5 min-w-0 cursor-pointer select-none" @click="openUserProfileModal()" title="打开个人中心">
+              <button
+                  type="button"
+                  @click="openUserProfileModal()"
+                  :class="[isScrolled ? 'hover:bg-white/80 dark:hover:bg-zinc-700/60' : 'hover:bg-white/15']"
+                  class="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-lg min-w-0 cursor-pointer select-none transition-colors"
+                  title="打开个人中心"
+              >
                 <img
                     v-if="isImageAvatar(userInfo?.avatar)"
                     :src="getAbsoluteUrl(userInfo.avatar)"
-                    class="w-5 h-5 rounded-full object-cover border border-blue-500/20 flex-shrink-0"
+                    class="w-5 h-5 rounded-full object-cover border border-blue-500/25 flex-shrink-0"
                     alt="用户头像"
                 />
-                <span v-else class="flex-shrink-0">{{ userInfo.avatar || '🛸' }}</span>
-                <span class="font-bold truncate break-all max-w-[70px] sm:max-w-[150px]" :class="[isScrolled ? 'text-slate-900 dark:text-zinc-100' : 'text-white']" :title="userInfo.nickname">
+                <span v-else class="flex-shrink-0 text-sm leading-none">{{ userInfo.avatar || '🛸' }}</span>
+                <span class="font-bold truncate max-w-[76px] lg:max-w-[120px]" :class="[isScrolled ? 'text-slate-900 dark:text-zinc-100' : 'text-white']" :title="userInfo.nickname">
                   {{ userInfo.nickname }}
                 </span>
-              </span>
+              </button>
 
-              <span class="opacity-35 flex-shrink-0">|</span>
-              <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="hover:underline text-[11px] flex-shrink-0" :class="[isScrolled ? 'text-blue-500 dark:text-cyan-400' : 'text-cyan-300 font-bold']">控制台</a>
-              <span class="opacity-35 flex-shrink-0">|</span>
-              <button @click="handleLogout" class="hover:underline text-[11px] ml-0.5 flex-shrink-0 font-bold whitespace-nowrap cursor-pointer" :class="[isScrolled ? 'text-rose-500' : 'text-rose-400']">[ 登出 ]</button>
+              <a
+                  v-if="canAccessAdmin"
+                  href="https://admin.aifiee.cn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :class="[
+                    isScrolled
+                      ? 'bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:bg-cyan-500/15 dark:hover:bg-cyan-500/25 dark:text-cyan-300'
+                      : 'bg-cyan-400/20 hover:bg-cyan-400/30 text-cyan-200'
+                  ]"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold flex-shrink-0 transition-colors"
+                  title="前往后台控制台"
+              >
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                </svg>
+                <span>控制台</span>
+              </a>
+
+              <button
+                  type="button"
+                  @click="handleLogout"
+                  :class="[
+                    isScrolled
+                      ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 dark:text-zinc-400 dark:hover:text-rose-400'
+                      : 'text-white/80 hover:text-rose-200 hover:bg-rose-500/25'
+                  ]"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold flex-shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+                  title="退出登录"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+                <span>退出</span>
+              </button>
             </div>
           </div>
 
@@ -203,24 +255,54 @@
 
           <div class="mt-auto pt-6 border-t border-slate-100 dark:border-zinc-800 bg-gradient-to-t from-white via-white to-transparent dark:from-zinc-900 dark:via-zinc-900">
             <div v-if="!isLoggedIn">
-              <button @click="isMobileMenuExpanded = false; openGlobalAuth(true)" class="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-500/20 active:scale-[0.98] transition-all tracking-widest cursor-pointer">立即登录</button>
+              <button
+                  @click="isMobileMenuExpanded = false; openGlobalAuth(true)"
+                  class="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-sans font-bold rounded-xl text-xs shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all tracking-wider cursor-pointer flex items-center justify-center gap-2"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                </svg>
+                <span>登录 / 注册</span>
+              </button>
             </div>
 
-            <div v-else class="space-y-4">
+            <div v-else class="space-y-3.5">
               <div @click="handleMobileOpenProfile" class="flex items-center space-x-3 bg-slate-50/80 dark:bg-zinc-950/40 p-3.5 rounded-xl border border-slate-100 dark:border-zinc-800/60 shadow-inner relative overflow-hidden cursor-pointer active:scale-[0.99] transition-transform">
-                <img v-if="isImageAvatar(userInfo?.avatar)" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-purple-500/20 shadow-sm" alt="用户头像"/>
-                <span v-else class="text-2xl">{{ userInfo.avatar || '🛸' }}</span>
-                <div class="truncate flex-1">
-                  <div class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide truncate">{{ userInfo.nickname }}</div>
-                  <div class="text-[9px] text-emerald-500 font-bold mt-0.5 tracking-[0.1em] flex items-center gap-1">
-                    <span class="w-1 h-1 rounded-full bg-emerald-500"></span>在线 · 点击查看资料
+                <img v-if="isImageAvatar(userInfo?.avatar)" :src="getAbsoluteUrl(userInfo.avatar)" class="w-9 h-9 rounded-full object-cover border-2 border-blue-500/20 shadow-sm flex-shrink-0" alt="用户头像"/>
+                <span v-else class="text-2xl flex-shrink-0">{{ userInfo.avatar || '🛸' }}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-black text-slate-950 dark:text-zinc-100 tracking-wide truncate">{{ userInfo.nickname }}</span>
+                    <span v-if="canAccessAdmin" class="px-1.5 py-0.5 rounded bg-blue-500/10 dark:bg-cyan-500/15 text-blue-600 dark:text-cyan-300 text-[9px] font-bold flex-shrink-0">管理员</span>
+                  </div>
+                  <div class="text-[10px] text-emerald-500 font-sans font-semibold mt-0.5 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>在线 · 点击查看资料
                   </div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2.5 text-center text-[11px]">
-                <a href="https://admin.aifiee.cn" target="_blank" rel="noopener noreferrer" class="py-3 bg-slate-900 hover:bg-slate-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm flex items-center justify-center gap-1">控制台 ↗</a>
-                <button @click="isMobileMenuExpanded = false; handleLogout()" class="py-3 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all duration-200 active:scale-[0.97] cursor-pointer">[ 登出 ]</button>
+              <div class="grid gap-2.5 text-center text-xs font-sans" :class="canAccessAdmin ? 'grid-cols-2' : 'grid-cols-1'">
+                <a
+                    v-if="canAccessAdmin"
+                    href="https://admin.aifiee.cn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="py-2.5 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.97] shadow-sm shadow-blue-500/20 flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                  </svg>
+                  <span>控制台</span>
+                </a>
+                <button
+                    @click="isMobileMenuExpanded = false; handleLogout()"
+                    class="py-2.5 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                  </svg>
+                  <span>退出登录</span>
+                </button>
               </div>
             </div>
           </div>
@@ -321,7 +403,7 @@ import { $apiFetch } from "~/composables/useApi.js"
 import { useSysConfigState } from "~/composables/blogConfig.js"
 import { useTheme } from "~/composables/useTheme.js"
 import { useAssetUrl } from "~/composables/useAssetUrl.js"
-import { isImageAvatar, logoutUser, openGlobalAuth, openUserProfileModal, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
+import { hasAdminAccess, isImageAvatar, logoutUser, openGlobalAuth, openUserProfileModal, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
 import { sanitizeSearchHighlight } from "~/utils/sanitize.js"
 
 const router = useRouter()
@@ -338,6 +420,7 @@ const { isDark: localDark } = useTheme()
 const { getAbsoluteUrl } = useAssetUrl()
 const isLoggedIn = computed(() => useIsLoginState().value)
 const userInfo = useUserInfoState()
+const canAccessAdmin = computed(() => isLoggedIn.value && hasAdminAccess(userInfo.value))
 const siteName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
 const siteLogo = computed(() => sysConfig.value?.siteLogo || '')
 const logoLoadFailed = ref(false)
@@ -349,7 +432,7 @@ const handleLogoError = () => {
   logoLoadFailed.value = true
 }
 
-const handleLogout = () => logoutUser('凭证已安全卸载。')
+const handleLogout = () => logoutUser('已安全退出登录。')
 
 // 搜索与弹窗状态
 const searchKeyword = ref('')
@@ -361,6 +444,7 @@ const isSearchLoading = ref(false)
 const hasSearched = ref(false)
 const searchResults = ref([])
 const isMobileMenuExpanded = ref(false)
+const searchShortcutLabel = ref('Ctrl K')
 
 const focusModalSearchInput = () => {
   nextTick(() => {
@@ -455,6 +539,9 @@ const handleKeydown = (e) => {
 }
 
 onMounted(() => {
+  if (typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) {
+    searchShortcutLabel.value = '⌘K'
+  }
   window.addEventListener('keydown', handleKeydown)
 })
 

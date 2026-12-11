@@ -43,7 +43,7 @@
             <div v-for="msg in chatMessages" :key="msg.id" class="text-xs space-y-0.5">
             <div class="flex justify-between items-center text-[9px] text-slate-400">
               <span class="font-bold text-slate-600 dark:text-zinc-400">@{{ msg.username }}</span>
-              <span>{{ msg.time ? msg.time : msg.createTime }}</span>
+              <span>{{ formatDateTime(msg.time || msg.createTime) }}</span>
             </div>
 
             <div class="leading-relaxed break-words font-sans">
@@ -461,11 +461,11 @@ const submitChatMessage = () => {
   }
   if (!newChatMessage.value.trim()) return
   if (!isLoggedIn.value) {
-    showToast('⚠️ 请先登录后再发送消息。', 'warning')
+    showToast('请先登录后再发送消息。', 'warning')
     return
   }
   if (!wsInstance || wsInstance.readyState !== WebSocket.OPEN) {
-    showToast('🚨 发送失败：聊天室连接尚未就绪。', 'error')
+    showToast('发送失败：聊天室连接尚未就绪。', 'error')
     return
   }
   const payload = { content: newChatMessage.value.trim(), isAudio: 0 }
@@ -479,7 +479,7 @@ const appendEmoji = (emoji) => {
 
 const startVoiceRecord = async () => {
   if (!isLoggedIn.value) {
-    showToast('⚠️ 拦截阻断：请先获取授权登录凭证。')
+    showToast('请先登录后再发送语音。', 'warning')
     return
   }
   if (typeof navigator === 'undefined' || !navigator.mediaDevices) return
@@ -495,7 +495,7 @@ const startVoiceRecord = async () => {
       const audioBlob = new Blob(audioChunks, { type: 'audio/mp3' })
       const duration = Math.round((Date.now() - recordStartTime) / 1000)
       if (duration < 1) {
-        showToast('⚠️ 录音时间过短，信号未予装填。')
+        showToast('录音时间过短，请长按重试。', 'warning')
         stream.getTracks().forEach(track => track.stop())
         return
       }
@@ -534,24 +534,24 @@ const startVoiceRecord = async () => {
                 duration
               }
               wsInstance.send(JSON.stringify(payload))
-              showToast('🚀 语音发送成功！')
+              showToast('语音发送成功！', 'success')
             }
           } else {
-            showToast('❌ 云存储服务器拒绝直传接收')
+            showToast('语音上传失败，云存储拒绝接收。', 'error')
           }
         } else {
-          showToast('❌ 无法向后端申领云存储策略签名')
+          showToast('无法获取云存储上传签名。', 'error')
         }
       } catch (uploadErr) {
         console.error(uploadErr)
-        showToast('❌ 全栈链路断开，降级拒绝发送。')
+        showToast('网络异常，语音发送失败。', 'error')
       }
       stream.getTracks().forEach(track => track.stop())
     }
     mediaRecorder.start()
     isRecordingVoice.value = true
   } catch (err) {
-    showToast('❌ 未探测到麦克风物理硬件或录音权限被驳回。')
+    showToast('未检测到麦克风设备或录音权限被拒绝。', 'error')
   }
 }
 
@@ -573,7 +573,7 @@ const cancelVoiceRecord = () => {
     mediaRecorder.stream.getTracks().forEach(track => track.stop())
     audioChunks = []
     mediaRecorder = null
-    showToast('🛑 录制已紧急中断取消。')
+    showToast('已取消语音录制。', 'info')
   }
 }
 
@@ -595,7 +595,7 @@ const playChatVoice = (audioUrl) => {
       chatVoicePlayer.play().catch((err) => {
         console.error(err)
         currentlyPlayingUrl.value = null
-        showToast('⚠️ 浏览器安全保护：请先在页面任意位置点击一下以激活音频授权。')
+        showToast('浏览器安全保护：请先点击页面任意位置以激活音频播放。', 'warning')
       })
     }
     chatVoicePlayer.onended = () => {
@@ -603,7 +603,7 @@ const playChatVoice = (audioUrl) => {
     }
     chatVoicePlayer.onerror = () => {
       currentlyPlayingUrl.value = null
-      showToast('❌ 语音流拉取失败：请确保存储桶已开放公共读权限。')
+      showToast('语音播放失败，请稍后重试。', 'error')
     }
   }
 }

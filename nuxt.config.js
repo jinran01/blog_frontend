@@ -19,8 +19,17 @@ export default defineNuxtConfig({
     ],
     app: {
         head: {
+            htmlAttrs: {
+                lang: 'zh-CN'
+            },
             // 1. 锁死整站全局默认标题
             title: "Fiee's Blog",
+            // 防暗黑模式首屏闪白（FOUC）：在页面渲染前同步注入 dark class
+            script: [
+                {
+                    innerHTML: `(function(){try{var t=localStorage.getItem('blog_theme')||localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`
+                }
+            ],
             // 2. 🌟 核心新增：在 link 数组中配置网站图标，彻底干掉浏览器的默认问号
             link: [
                 {

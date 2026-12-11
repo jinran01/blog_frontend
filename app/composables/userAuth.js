@@ -23,6 +23,22 @@ export const isImageAvatar = (avatar) => {
         || /\.(png|jpe?g|gif|webp|svg|avif)(\?.*)?$/i.test(trimmed)
 }
 
+// 🛡️ 判断当前用户是否拥有后台控制台访问权限（普通用户默认隐藏）
+export const hasAdminAccess = (user) => {
+    if (!user || typeof user !== 'object') return false
+    if (user.isAdmin === true) return true
+    const roleList = [
+        ...(Array.isArray(user.roles) ? user.roles : []),
+        ...(Array.isArray(user.roleCodes) ? user.roleCodes : []),
+        ...(Array.isArray(user.roleName) ? user.roleName : []),
+        user.role,
+        user.roleCode
+    ]
+        .filter(Boolean)
+        .map((r) => String(r).trim().toLowerCase())
+    return roleList.some((r) => r === 'admin' || r === 'super_admin' || r === 'role_admin' || r.includes('管理员'))
+}
+
 const AUTH_REDIRECT_STORAGE_KEY = 'blog_auth_redirect'
 
 const isSafeAuthRedirect = (path) => {
@@ -75,7 +91,7 @@ export const syncAuthWithStorage = () => {
 }
 
 // 🔒 统一登出：先通知后端销毁会话，再清理本地凭证与全局状态
-export const logoutUser = async (toastMsg = '🔒 凭证已安全卸载。') => {
+export const logoutUser = async (toastMsg = '已安全退出登录。') => {
     try {
         if (import.meta.client && localStorage.getItem('blog_token')) {
             await $apiFetch('/api/v1/sys/logout', {

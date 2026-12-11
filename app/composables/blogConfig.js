@@ -20,12 +20,15 @@ export const useSysConfigState = () => useState('global_sys_config', () => ({
     siteName: 'Fiee\'s Blog',
     showChatWidget: '1',
     homeBackgroundImage: '',
+    messageBackgroundImage: '',
     siteLogo: '',
     masterWechat: '',
     masterQQ: '',
     masterGithub: '',
     isAuditComment:'',
-    icpRecord:''
+    icpRecord:'',
+    maintenanceStartTime: '',
+    maintenanceEndTime: ''
 }))
 
 const parseSafeTimestamp = (dateStr) => {
@@ -70,6 +73,7 @@ export const loadSystemConfig = async () => {
                 siteName: configRes.data.siteName || nextConfig.siteName,
                 noticeContent: configRes.data.noticeContent || nextConfig.noticeContent,
                 homeBackgroundImage: configRes.data.homeBackgroundImage ?? nextConfig.homeBackgroundImage,
+                messageBackgroundImage: configRes.data.messageBackgroundImage ?? nextConfig.messageBackgroundImage,
                 siteLogo: configRes.data.siteLogo ?? nextConfig.siteLogo,
                 masterWechat: configRes.data.masterWechat ?? nextConfig.masterWechat,
                 masterQQ: configRes.data.masterQQ ?? nextConfig.masterQQ,
@@ -79,7 +83,10 @@ export const loadSystemConfig = async () => {
                 // 评论是否需要审核
                 isAuditComment: configRes.data.isAuditComment ?? nextConfig.isAuditComment,
                 // 兼容 Safari/iOS 的站点稳定运行时间戳解析
-                createSiteTime: parseSafeTimestamp(configRes.data.createSiteTime)
+                createSiteTime: parseSafeTimestamp(configRes.data.createSiteTime),
+                // 站点维护开始与预计结束时间
+                maintenanceStartTime: configRes.data.maintenanceStartTime ?? nextConfig.maintenanceStartTime,
+                maintenanceEndTime: configRes.data.maintenanceEndTime ?? nextConfig.maintenanceEndTime
             })
         }
 

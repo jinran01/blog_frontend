@@ -561,13 +561,13 @@ const copyContactAndToast = async (label, value, suffix = '', type = 'success') 
 }
 
 const showWechat = () => {
-  copyContactAndToast('微信', 'Acolasia0107', '，请备注来意', 'success')
+  copyContactAndToast('微信', masterWechat.value || 'Acolasia0107', '，请备注来意', 'success')
 }
 const showQQ = () => {
   copyContactAndToast('QQ', masterQQ.value, '', 'success')
 }
 const showGithub = () => {
-  copyContactAndToast('Github', 'jinran07', '', 'info')
+  copyContactAndToast('Github', masterGithub.value || 'jinran07', '', 'info')
 }
 
 let typeWriterTimer = null
@@ -932,7 +932,9 @@ const heroBackgroundSrc = computed(() => (
     ? getAbsoluteUrl(homeBackgroundImage.value)
     : 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920'
 ))
+const masterWechat = computed(() => sysConfig.value.masterWechat)
 const masterQQ = computed(() => sysConfig.value.masterQQ)
+const masterGithub = computed(() => sysConfig.value.masterGithub)
 const icpRecord = computed(() => sysConfig.value.icpRecord)
 
 onMounted(() => {
