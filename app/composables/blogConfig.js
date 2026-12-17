@@ -28,7 +28,9 @@ export const useSysConfigState = () => useState('global_sys_config', () => ({
     isAuditComment:'',
     icpRecord:'',
     maintenanceStartTime: '',
-    maintenanceEndTime: ''
+    maintenanceEndTime: '',
+    ossLoaded: false,
+    configLoaded: false
 }))
 
 const parseSafeTimestamp = (dateStr) => {
@@ -59,9 +61,11 @@ export const loadSystemConfig = async () => {
 
         if (res && res.code === 200 && res.data?.host) {
             nextConfig.ossHost = String(res.data.host).replace(/\/$/, '')
+            nextConfig.ossLoaded = true
         }
 
         if (configRes && configRes.code === 200 && configRes.data) {
+            nextConfig.configLoaded = true
             if (import.meta.client) {
                 localStorage.setItem("config", JSON.stringify(configRes.data))
             }

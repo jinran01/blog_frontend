@@ -2,10 +2,11 @@
   <div class="relative min-h-screen w-full overflow-hidden bg-zinc-950 text-zinc-100 font-mono select-none bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:32px_32px]">
     <h1 class="sr-only">弹幕留言板</h1>
 
-    <!-- 背景层：优先复用站点配置背景图，兜底星空图 -->
+    <!-- 背景层：优先复用站点配置背景图，失败时自动回退兜底星空图 -->
     <div class="absolute inset-0 z-0 select-none pointer-events-none">
       <img
           :src="boardBgImage"
+          @error="handleBgError"
           class="w-full h-full object-cover brightness-[0.25] transition-all duration-700"
           alt="留言板背景"
       />
@@ -71,8 +72,8 @@
       </div>
     </div>
 
-    <!-- 底部输入与控制舱 -->
-    <div class="absolute bottom-4 sm:bottom-10 left-0 right-0 z-30 px-3 sm:px-4 flex flex-col items-center gap-2.5">
+    <!-- 底部输入与控制舱（适配移动端底部安全区） -->
+    <div class="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-10 left-0 right-0 z-30 px-3 sm:px-4 flex flex-col items-center gap-2.5">
       <!-- 顶部轻量控制条：暂停/继续 + 全部留言列表 -->
       <div class="w-full max-w-2xl flex items-center justify-between text-[11px] px-1">
         <div class="flex items-center gap-2">
@@ -124,7 +125,7 @@
                     :src="getAbsoluteUrl(userInfo.avatar)"
                     @error="handleAvatarError"
                     class="w-full h-full object-cover"
-                    alt="Avatar"/>
+                    alt="当前用户头像"/>
                 <span v-else class="text-[10px]">🛸</span>
               </div>
               <span class="font-bold truncate">{{ userInfo.nickname }}</span>
@@ -233,7 +234,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { $apiFetch } from '~/composables/useApi.js'
 import { isImageAvatar, openGlobalAuth, syncAuthWithStorage, useIsLoginState, useUserInfoState } from "~/composables/userAuth.js"
 import { useAssetUrl } from "~/composables/useAssetUrl.js"
@@ -246,10 +247,19 @@ const { getAbsoluteUrl } = useAssetUrl()
 const sysConfig = useSysConfigState()
 
 const DEFAULT_BG = 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1920'
-const boardBgImage = computed(() => {
-  const customBg = sysConfig.value?.messageBackgroundImage || sysConfig.value?.homeBackgroundImage
-  return customBg ? getAbsoluteUrl(customBg) : DEFAULT_BG
+const bgLoadFailed = ref(false)
+const rawCustomBg = computed(() => sysConfig.value?.messageBackgroundImage || sysConfig.value?.homeBackgroundImage || '')
+watch(rawCustomBg, () => {
+  bgLoadFailed.value = false
 })
+const boardBgImage = computed(() => {
+  return (!bgLoadFailed.value && rawCustomBg.value) ? getAbsoluteUrl(rawCustomBg.value) : DEFAULT_BG
+})
+const handleBgError = () => {
+  if (!bgLoadFailed.value) {
+    bgLoadFailed.value = true
+  }
+}
 
 useSeoMeta({
   title: () => `留言板 - ${sysConfig.value.siteName || "Fiee's Blog"}`,
@@ -499,8 +509,17 @@ onMounted(async () => {
   startEngine()
 })
 
+watch(isDrawerOpen, (open) => {
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = open ? 'hidden' : ''
+  }
+})
+
 onBeforeUnmount(() => {
   stopEngine()
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = ''
+  }
   window.removeEventListener('resize', updateTrackCount)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
   document.removeEventListener('click', handleClickOutside)

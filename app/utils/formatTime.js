@@ -59,8 +59,8 @@ export const formatDateTime = (raw, { includeSeconds = true, fallback = '' } = {
     return secPart ? `${datePart} ${hmPart}:${secPart}` : `${datePart} ${hmPart}:00`
   }
 
-  // 仅日期字符串（YYYY-MM-DD）或相对时间（如 2小时前）原样返回
-  return str.replace('T', ' ')
+  // 仅日期字符串（YYYY-MM-DD）或相对时间（如 2小时前）原样返回，仅替换日期与时间之间的 T
+  return str.replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/, '$1 $2')
 }
 
 /**

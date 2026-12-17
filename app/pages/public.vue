@@ -58,7 +58,7 @@
               :class="[selectedYear === 'all' ? 'bg-slate-900 text-white border-slate-950 dark:bg-white dark:text-zinc-950 dark:border-white shadow-sm' : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60']"
           >
             全部年份
-            <span class="ml-1 opacity-60 tabular-nums">{{ totalCount || loadedCount }}</span>
+            <span class="ml-1 opacity-60 tabular-nums">{{ loadedCount }}</span>
           </button>
           <button
               v-for="yearItem in availableYears"
@@ -70,6 +70,12 @@
             {{ yearItem.year === '未知' ? '未知年份' : `${yearItem.year} 年` }}
             <span class="ml-1 opacity-60">{{ yearItem.count }}</span>
           </button>
+          <span
+              v-if="totalCount > loadedCount"
+              class="ml-auto text-[10px] font-sans text-slate-400 dark:text-zinc-500 tabular-nums"
+          >
+            已统计前 {{ loadedCount }} / {{ totalCount }} 篇
+          </span>
         </div>
 
         <div v-if="availableCategories.length > 1" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/50 dark:border-zinc-800/60">
@@ -79,6 +85,7 @@
               :class="[selectedCategory === 'all' ? 'bg-blue-500/10 text-blue-600 dark:text-cyan-400 border-blue-500/30 dark:border-cyan-500/30' : 'bg-transparent border-transparent text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300']"
           >
             全部分类
+            <span class="ml-0.5 text-[10px] opacity-60 font-mono tabular-nums">{{ loadedCount }}</span>
           </button>
           <button
               v-for="cat in availableCategories"

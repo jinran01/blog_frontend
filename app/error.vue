@@ -85,7 +85,7 @@ const errorSubtitle = computed(() => (
 
 const safeMessage = computed(() => {
   const raw = props.error?.statusMessage || props.error?.message || ''
-  return raw ? String(raw).slice(0, 120) : (isNotFound.value ? 'Not Found' : 'Internal Server Error')
+  return raw ? String(raw).slice(0, 120) : (isNotFound.value ? '页面未找到' : '服务器内部异常')
 })
 
 const currentPath = computed(() => {

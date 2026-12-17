@@ -123,12 +123,12 @@ import { $apiFetch } from '~/composables/useApi.js'
 import { useSysConfigState } from '~/composables/blogConfig.js'
 import { showToast } from '~/composables/useTost.js'
 
+const sysConfig = useSysConfigState()
 const event = useRequestEvent()
-if (event) {
+if (event && (!sysConfig.value?.configLoaded || sysConfig.value?.siteStatus !== '1')) {
   setResponseStatus(event, 503, 'Service Unavailable')
 }
 
-const sysConfig = useSysConfigState()
 const siteName = computed(() => sysConfig.value?.siteName || "Fiee's Blog")
 const currentYear = new Date().getFullYear()
 
@@ -163,21 +163,23 @@ const hasValidEndTime = computed(() => endMs.value > 0)
 const formattedStartTime = computed(() => formatDisplayTime(startMs.value))
 const formattedEndTime = computed(() => formatDisplayTime(endMs.value))
 
-const nowMs = ref(Date.now())
+// 初始置 0 保证 SSR 与客户端首次水合输出完全一致，挂载后再启动实时时间戳
+const nowMs = ref(0)
 const reconnecting = ref(false)
 let redirectTimer = null
 let timer = null
 
-const isOverdue = computed(() => hasValidEndTime.value && nowMs.value >= endMs.value)
+const isOverdue = computed(() => nowMs.value > 0 && hasValidEndTime.value && nowMs.value >= endMs.value)
 
 const progressPercent = computed(() => {
   if (!startMs.value || !endMs.value || endMs.value <= startMs.value) return null
+  if (nowMs.value <= 0) return 0
   const ratio = (nowMs.value - startMs.value) / (endMs.value - startMs.value)
   return Math.min(100, Math.max(0, Math.round(ratio * 100)))
 })
 
 const countdown = computed(() => {
-  const diff = Math.max(0, endMs.value - nowMs.value)
+  const diff = nowMs.value > 0 ? Math.max(0, endMs.value - nowMs.value) : 0
   const oneDay = 24 * 60 * 60 * 1000
   const oneHour = 60 * 60 * 1000
   const oneMin = 60 * 1000
@@ -204,12 +206,13 @@ const attemptReconnect = async () => {
   try {
     const res = await $apiFetch('/api/v1/public/config/all')
     if (res && res.code === 200 && res.data) {
+      sysConfig.value.configLoaded = true
       sysConfig.value.maintenanceStartTime = res.data.maintenanceStartTime ?? sysConfig.value.maintenanceStartTime
       sysConfig.value.maintenanceEndTime = res.data.maintenanceEndTime ?? sysConfig.value.maintenanceEndTime
       if (res.data.siteStatus === '1') {
-        sysConfig.value.siteStatus = '1'
         showToast('服务已恢复正常，正在返回首页...', 'success')
-        redirectTimer = setTimeout(() => navigateTo('/'), 600)
+        sysConfig.value.siteStatus = '1'
+        redirectTimer = setTimeout(() => navigateTo('/'), 300)
         return
       }
       showToast('探测完成：站点仍处于维护升级中，请稍后再试。', 'warning')

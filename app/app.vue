@@ -27,21 +27,23 @@ if (import.meta.server && apiBase.value && !route.path.startsWith('/api/')) {
   await callOnce('global-system-config', loadSystemConfig)
 }
 
-// 全局响应式监听站点维护状态，消除异步拉取配置时的竞态条件
+// 全局响应式监听站点维护状态，消除异步拉取配置时的竞态条件；站点恢复后自动跳回首页
 watch(
-  [() => sysConfig.value.siteStatus, () => route.path],
-  ([status, path]) => {
+  [() => sysConfig.value.siteStatus, () => sysConfig.value.configLoaded, () => route.path],
+  ([status, loaded, path]) => {
     if (status && status !== '1' && path !== '/maintenance') {
       navigateTo('/maintenance')
+    } else if (loaded && status === '1' && path === '/maintenance') {
+      navigateTo('/')
     }
   },
   { immediate: true }
 )
 
-// 客户端挂载时初始化主题；若尚未拉取到配置（例如生产通过 Nginx 代理相对路径 /api），再由浏览器拉取
+// 客户端挂载时初始化主题；若 SSR 尚未完整拉取到系统配置或 OSS 域名，再由浏览器补拉
 onMounted(() => {
   initTheme()
-  if (!sysConfig.value.ossHost && !sysConfig.value.siteLogo) {
+  if (!sysConfig.value.configLoaded || !sysConfig.value.ossLoaded) {
     loadSystemConfig()
   }
 })
