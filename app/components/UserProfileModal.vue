@@ -88,63 +88,65 @@
             <input
                 v-model="profileForm.phone"
                 type="text"
-                placeholder="请输入11位手机号..."
+                maxlength="11"
+                placeholder="请输入11位手机号（留空可清除）..."
                 class="w-full bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
             />
           </div>
 
-          <div class="space-y-1.5">
-            <div class="flex justify-between items-center">
-              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">电子邮箱</label>
-              <button
-                  v-if="globalUserInfo?.email"
-                  @click="handleUnbindEmail"
-                  class="text-[10px] font-black text-rose-500 hover:text-rose-600 hover:underline transition-colors duration-200 cursor-pointer"
-              >
-                [ 一键解绑邮箱 ]
-              </button>
-            </div>
-            <div class="flex gap-2">
-              <input
-                  v-model="profileForm.email"
-                  type="email"
-                  placeholder="请输入联系邮箱..."
-                  class="flex-1 bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
-              />
-              <button
-                  v-if="isEmailChanged"
-                  @click="sendEmailCode"
-                  :disabled="countdown > 0 || codeLoading"
-                  class="px-3 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 text-white rounded-xl text-[11px] font-bold transition-all disabled:opacity-40 min-w-[90px] cursor-pointer"
-              >
-                {{ countdown > 0 ? `${countdown}秒` : '获取验证码' }}
-              </button>
-              <span v-else-if="globalUserInfo?.email" class="px-3 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/40 rounded-xl text-[10px] font-black flex items-center justify-center min-w-[90px]">
-                已安全绑定
-              </span>
-            </div>
-          </div>
-
-          <div class="space-y-1.5 animate-matrix-fade" v-if="isEmailChanged && hasSentCode">
-            <label class="block text-[10px] font-black text-blue-600 dark:text-blue-400 tracking-wider">邮箱验证码</label>
-            <input
-                v-model="profileForm.emailCode"
-                type="text"
-                maxlength="6"
-                placeholder="请输入邮件中的6位数字验证码..."
-                class="w-full bg-slate-50 dark:bg-zinc-950 border border-blue-300 dark:border-blue-700 rounded-xl px-4 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 font-bold tracking-[0.3em] focus:outline-none"
-            />
-          </div>
-
-          <div class="pt-2">
+          <div class="pt-1">
             <button
                 @click="submitProfileUpdate"
                 :disabled="submitLoading"
-                class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold tracking-widest transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer shadow-md shadow-blue-500/20"
+                class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold tracking-widest transition-all duration-200 flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer shadow-md shadow-blue-500/20"
             >
               <span v-if="submitLoading" class="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-              <span>确认修改</span>
+              <span>保存基本资料</span>
             </button>
+          </div>
+
+          <div class="pt-3 border-t border-dashed border-slate-200 dark:border-zinc-800/80 space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="block text-[11px] font-bold text-slate-400 dark:text-zinc-500 tracking-wider">密保邮箱（独立验证换绑）</label>
+              <span v-if="!isEmailChanged && globalUserInfo?.email" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                已安全绑定
+              </span>
+            </div>
+            <div class="flex gap-2">
+              <input
+                  v-model="emailForm.email"
+                  type="email"
+                  placeholder="请输入新邮箱地址..."
+                  class="flex-1 bg-slate-50 border border-slate-200 dark:bg-zinc-950 dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-600 transition-colors"
+              />
+              <button
+                  v-if="isEmailChanged && emailForm.email.trim()"
+                  @click="sendEmailCode"
+                  :disabled="countdown > 0 || codeLoading"
+                  class="px-3 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white rounded-xl text-[11px] font-bold transition-all disabled:opacity-40 min-w-[92px] cursor-pointer"
+              >
+                {{ countdown > 0 ? `${countdown}秒` : (codeLoading ? '发送中...' : '获取验证码') }}
+              </button>
+            </div>
+
+            <div class="flex gap-2 animate-matrix-fade" v-if="isEmailChanged && hasSentCode">
+              <input
+                  v-model="emailForm.code"
+                  type="text"
+                  maxlength="6"
+                  placeholder="请输入6位邮箱验证码..."
+                  @keyup.enter="submitEmailBind"
+                  class="flex-1 bg-slate-50 dark:bg-zinc-950 border border-blue-300 dark:border-blue-700 rounded-xl px-3.5 py-2 text-xs text-zinc-900 dark:text-zinc-100 font-bold tracking-[0.25em] focus:outline-none"
+              />
+              <button
+                  @click="submitEmailBind"
+                  :disabled="emailBindLoading"
+                  class="px-3.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-[11px] font-bold transition-all disabled:opacity-50 min-w-[92px] cursor-pointer flex items-center justify-center gap-1"
+              >
+                <span v-if="emailBindLoading" class="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                <span>确认绑定</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -284,6 +286,7 @@ const { getAbsoluteUrl } = useAssetUrl()
 const activeTab = ref('profile')
 const profileLoading = ref(false)
 const submitLoading = ref(false)
+const emailBindLoading = ref(false)
 const securityLoading = ref(false)
 const codeLoading = ref(false)
 const fileInputRef = ref(null)
@@ -297,15 +300,19 @@ const hasPassword = ref(null)
 const profileLoadError = ref(false)
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]{4,32}$/
+const PHONE_REGEX = /^1[3-9]\d{9}$/
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const profileForm = ref({
-  id: '',
   username: '',
   avatar: '',
   phone: '',
+  nickname: ''
+})
+
+const emailForm = ref({
   email: '',
-  emailCode: '',
-  nickname:''
+  code: ''
 })
 
 const initialCredForm = ref({
@@ -328,13 +335,14 @@ const syncProfileToLocal = (userData) => {
     localStorage.setItem('blog_userInfo', JSON.stringify(merged))
   }
   profileForm.value = {
-    id: merged.id || '',
     username: merged.username || '',
     avatar: merged.avatar || '🛸',
     phone: merged.phone || '',
-    email: merged.email || '',
-    emailCode: '',
     nickname: merged.nickname || ''
+  }
+  emailForm.value = {
+    email: merged.email || '',
+    code: ''
   }
   if (typeof merged.hasPassword === 'boolean') {
     hasPassword.value = merged.hasPassword
@@ -363,7 +371,7 @@ const fetchLatestProfile = async () => {
 }
 
 const isEmailChanged = computed(() => {
-  const currentInput = profileForm.value.email ? profileForm.value.email.trim() : ''
+  const currentInput = emailForm.value.email ? emailForm.value.email.trim() : ''
   const originalEmail = globalUserInfo.value?.email ? globalUserInfo.value.email.trim() : ''
   return currentInput !== originalEmail
 })
@@ -383,28 +391,26 @@ watch(showProfileModal, (visible) => {
 
 const triggerFileSelect = () => { fileInputRef.value?.click() }
 
-const handleUnbindEmail = () => {
-  profileForm.value.email = ''
-  profileForm.value.emailCode = ''
-  hasSentCode.value = false
-  showToast('已就地清空邮箱字段，请点击下方 [确认修改] 按钮以同步信息。', 'info')
-}
-
 const sendEmailCode = async () => {
-  if (!profileForm.value.email.trim()) {
-    showToast('获取失败：请输入电子邮箱地址凭证。', 'warning')
+  const targetEmail = emailForm.value.email.trim()
+  if (!targetEmail) {
+    showToast('获取失败：请输入电子邮箱地址。', 'warning')
     return
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.value.email.trim())) {
+  if (!EMAIL_REGEX.test(targetEmail)) {
     showToast('校验失败：请输入合法的电子邮箱格式。', 'warning')
+    return
+  }
+  if (!isEmailChanged.value) {
+    showToast('新邮箱与当前已绑定邮箱一致，无需重复验证。', 'info')
     return
   }
 
   codeLoading.value = true
   try {
-    const res = await $apiFetch('/api/v1/public/email/code', {
-      method: 'GET',
-      query: { email: profileForm.value.email.trim() }
+    const res = await $apiFetch('/api/v1/sys/user/profile/email/code', {
+      method: 'POST',
+      body: { email: targetEmail }
     })
 
     if (res && res.code === 200) {
@@ -419,56 +425,121 @@ const sendEmailCode = async () => {
           timerId = null
         }
       }, 1000)
+    } else if (res?.code === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
     } else {
-      showToast('发送受限: ' + (res?.message || '未知错误'), 'error')
+      showToast(res?.message || '验证码发送失败，请稍后重试。', 'error')
     }
   } catch (err) {
-    showToast('邮件服务连接异常，请稍后重试。', 'error')
+    const status = err?.response?.status || err?.statusCode
+    if (status === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
+    } else {
+      showToast(err?.data?.message || '邮件服务连接异常，请稍后重试。', 'error')
+    }
   } finally {
     codeLoading.value = false
   }
 }
 
-const submitProfileUpdate = async () => {
-  if (!profileForm.value.username.trim()) {
-    showToast('修改失败：账户名称不得为空。', 'warning')
+const submitEmailBind = async () => {
+  const targetEmail = emailForm.value.email.trim()
+  const code = emailForm.value.code.trim()
+
+  if (!targetEmail || !EMAIL_REGEX.test(targetEmail)) {
+    showToast('校验失败：请输入合法的电子邮箱格式。', 'warning')
+    return
+  }
+  if (!/^\d{6}$/.test(code)) {
+    showToast('请输入邮件中的 6 位数字验证码。', 'warning')
     return
   }
 
-  if (isEmailChanged.value && profileForm.value.email.trim() !== '') {
-    if (!profileForm.value.emailCode.trim()) {
-      showToast('拦截阻断：绑定新邮箱必须提供6位数字验证码。', 'warning')
-      return
+  emailBindLoading.value = true
+  try {
+    const res = await $apiFetch('/api/v1/sys/user/profile/email', {
+      method: 'POST',
+      body: {
+        email: targetEmail,
+        code
+      }
+    })
+
+    if (res && res.code === 200) {
+      showToast('邮箱绑定成功！', 'success')
+      const updatedUser = { ...(globalUserInfo.value || {}), email: targetEmail }
+      globalUserInfo.value = updatedUser
+      if (import.meta.client) {
+        localStorage.setItem('blog_userInfo', JSON.stringify(updatedUser))
+      }
+      emailForm.value = { email: targetEmail, code: '' }
+      hasSentCode.value = false
+      countdown.value = 0
+      if (timerId) {
+        clearInterval(timerId)
+        timerId = null
+      }
+    } else if (res?.code === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
+    } else {
+      showToast(res?.message || '邮箱绑定失败，请核对验证码。', 'error')
     }
+  } catch (err) {
+    const status = err?.response?.status || err?.statusCode
+    if (status === 429) {
+      showToast('请求过于频繁，请稍后再试。', 'warning')
+    } else {
+      showToast(err?.data?.message || '网络异常，邮箱绑定失败。', 'error')
+    }
+  } finally {
+    emailBindLoading.value = false
+  }
+}
+
+const submitProfileUpdate = async () => {
+  const nickname = profileForm.value.nickname.trim()
+  const phone = profileForm.value.phone.trim()
+  const avatar = profileForm.value.avatar
+
+  if (!nickname) {
+    showToast('修改失败：平台昵称不得为空。', 'warning')
+    return
+  }
+  if (phone && !PHONE_REGEX.test(phone)) {
+    showToast('校验失败：请输入正确的 11 位手机号码。', 'warning')
+    return
   }
 
   submitLoading.value = true
   try {
-    const res = await $apiFetch('/api/v1/user/update', {
+    const res = await $apiFetch('/api/v1/sys/user/profile/update', {
       method: 'POST',
       body: {
-        id: profileForm.value.id,
-        username: profileForm.value.username,
-        avatar: profileForm.value.avatar,
-        phone: profileForm.value.phone,
-        email: profileForm.value.email,
-        emailCode: profileForm.value.emailCode,
-        nickname: profileForm.value.nickname
+        nickname,
+        phone,
+        avatar
       }
     })
 
     if (res && res.code === 200) {
       showToast('个人资料修改成功！', 'success')
-      const { emailCode: _ignored, ...safeProfileFields } = profileForm.value
-      const updatedUser = { ...globalUserInfo.value, ...safeProfileFields }
-      localStorage.setItem('blog_userInfo', JSON.stringify(updatedUser))
+      const updatedUser = {
+        ...(globalUserInfo.value || {}),
+        nickname,
+        phone,
+        avatar
+      }
+      if (import.meta.client) {
+        localStorage.setItem('blog_userInfo', JSON.stringify(updatedUser))
+      }
       globalUserInfo.value = updatedUser
-      showProfileModal.value = false
+      profileForm.value.nickname = nickname
+      profileForm.value.phone = phone
     } else {
-      showToast('更新拒绝: ' + (res?.message || '未知错误'), 'error')
+      showToast(res?.message || '资料保存失败，请稍后重试。', 'error')
     }
   } catch (err) {
-    showToast('网络异常，资料保存失败。', 'error')
+    showToast(err?.data?.message || '网络异常，资料保存失败。', 'error')
   } finally {
     submitLoading.value = false
   }
