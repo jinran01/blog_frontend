@@ -1,5 +1,8 @@
 <template>
-  <div class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end font-mono select-none">
+  <div
+      class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 flex flex-col items-end font-mono select-none"
+      :class="isChatExpanded ? 'z-50' : 'z-40'"
+  >
     <transition name="chat-slide">
       <div v-if="isChatExpanded"
            class="w-[calc(100vw-32px)] sm:w-[380px] h-[min(440px,calc(100dvh-7rem))] sm:h-[480px] mb-3 sm:mb-4 bg-white/95 dark:bg-zinc-900/95 border border-slate-200/80 dark:border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-2xl backdrop-blur-md flex flex-col justify-between space-y-3 relative">
@@ -180,9 +183,16 @@ import { showToast } from '~/composables/useTost.js'
 import { baseEmojiList } from '~~/assets/emojis.js'
 
 const config = useRuntimeConfig()
+const route = useRoute()
 const isLoggedIn = computed(() => useIsLoginState().value)
 
 const isChatExpanded = ref(false)
+watch(() => route.fullPath, () => {
+  if (import.meta.client && window.innerWidth < 1024 && isChatExpanded.value) {
+    isChatExpanded.value = false
+    showEmojiPicker.value = false
+  }
+})
 const newChatMessage = ref('')
 const showEmojiPicker = ref(false)
 const isRecordingVoice = ref(false)

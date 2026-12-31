@@ -8,19 +8,32 @@
     <GlobalToast />
     <UserProfileModal />
     <ScrollToTop />
+    <div :class="{ 'hidden lg:block': isMessageBoardRoute }">
+      <MusicPlayer v-if="shouldShowMusicPlayer" />
+      <ChatWidget v-if="shouldShowChatWidget" />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { loadSystemConfig, useSysConfigState } from './composables/blogConfig.js'
 import { useApiBase } from './composables/useApi.js'
 import { useTheme } from './composables/useTheme.js'
+import { syncAuthWithStorage } from './composables/userAuth.js'
 
 const route = useRoute()
 const sysConfig = useSysConfigState()
 const apiBase = useApiBase()
 const { initTheme } = useTheme()
+
+const isExcludedWidgetRoute = computed(() => {
+  const path = route.path || ''
+  return path === '/maintenance' || path.startsWith('/auth/')
+})
+const isMessageBoardRoute = computed(() => route.path === '/message/board')
+const shouldShowMusicPlayer = computed(() => !isExcludedWidgetRoute.value)
+const shouldShowChatWidget = computed(() => sysConfig.value.showChatWidget === '1' && !isExcludedWidgetRoute.value)
 
 // 仅当服务端配置了有效 apiBase 且当前非 /api/ 误命中路径时，才在 SSR 阶段预加载配置
 if (import.meta.server && apiBase.value && !route.path.startsWith('/api/')) {
@@ -40,9 +53,10 @@ watch(
   { immediate: true }
 )
 
-// 客户端挂载时初始化主题；若 SSR 尚未完整拉取到系统配置或 OSS 域名，再由浏览器补拉
+// 客户端挂载时初始化主题与登录态；若 SSR 尚未完整拉取到系统配置或 OSS 域名，再由浏览器补拉
 onMounted(() => {
   initTheme()
+  syncAuthWithStorage()
   if (!sysConfig.value.configLoaded || !sysConfig.value.ossLoaded) {
     loadSystemConfig()
   }

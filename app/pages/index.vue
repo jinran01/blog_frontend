@@ -489,9 +489,6 @@
       </div>
     </transition>
 
-    <MusicPlayer />
-    <ChatWidget v-if="showChatWidget === '1'" />
-
     <footer
         class="bg-white dark:bg-zinc-900 border-t border-slate-100 dark:border-zinc-800 py-12 text-center transition-colors duration-300">
       <div
@@ -916,7 +913,6 @@ const calculateSystemRunTime = () => {
   runTimeStr.value = `${formatNum(days)}天 ${formatNum(hours)}时 ${formatNum(minutes)}分 ${formatNum(seconds)}秒`
 }
 
-const showChatWidget = computed(() => sysConfig.value.showChatWidget)
 const createSiteTime = computed(() => sysConfig.value.createSiteTime)
 const noticeContent = computed(() => sysConfig.value.noticeContent)
 const siteName = computed(() => sysConfig.value.siteName)

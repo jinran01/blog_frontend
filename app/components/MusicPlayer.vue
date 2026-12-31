@@ -1,5 +1,8 @@
 <template>
-  <div class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 flex items-end select-none font-mono">
+  <div
+      class="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 flex items-end select-none font-mono"
+      :class="isPlayerExpanded ? 'z-50' : 'z-40'"
+  >
     <div
         @click="isPlayerExpanded = !isPlayerExpanded"
         :class="[isAudioPlaying ? 'animate-[spin_6s_linear_infinite]' : '', isPlayerExpanded ? 'translate-x-[-15px] rotate-[-45deg] opacity-0 pointer-events-none' : '']"
@@ -103,9 +106,16 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { showToast } from '~/composables/useTost.js'
 
+const route = useRoute()
 const audioEngine = ref(null)
 const progressBarRef = ref(null)
 const isPlayerExpanded = ref(false)
+
+watch(() => route.fullPath, () => {
+  if (import.meta.client && window.innerWidth < 1024 && isPlayerExpanded.value) {
+    isPlayerExpanded.value = false
+  }
+})
 const isAudioPlaying = ref(false)
 const audioProgress = ref(0)
 const audioCurrentTime = ref(0)
