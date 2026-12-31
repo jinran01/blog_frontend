@@ -45,17 +45,27 @@
 
         <div v-if="activeTab === 'profile'" class="space-y-4 font-mono text-xs">
           <div class="flex flex-col items-center justify-center space-y-3 pb-2 border-b border-dashed border-slate-100 dark:border-zinc-800/60">
-            <div class="relative group cursor-pointer" @click="triggerFileSelect">
+            <div class="relative group" :class="avatarUploading ? 'cursor-wait' : 'cursor-pointer'" @click="triggerFileSelect">
               <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-blue-500/20 shadow-md group-hover:border-blue-500 transition-all duration-300 bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
                 <img
-                    v-if="isImageAvatar(profileForm.avatar)"
+                    v-if="isImageAvatar(profileForm.avatar) && !avatarLoadFailed"
                     :src="getAbsoluteUrl(profileForm.avatar)"
+                    @error="avatarLoadFailed = true"
                     class="w-full h-full object-cover"
-                    alt="Preview Avatar"
+                    alt="头像预览"
                 />
-                <span v-else class="text-3xl">{{ profileForm.avatar || '🛸' }}</span>
+                <span v-else class="text-3xl">{{ (!isImageAvatar(profileForm.avatar) && profileForm.avatar) || '🛸' }}</span>
               </div>
-              <div class="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[10px] text-white font-bold">
+              <div
+                  v-if="avatarUploading"
+                  class="absolute inset-0 bg-black/55 rounded-full flex items-center justify-center"
+              >
+                <span class="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+              </div>
+              <div
+                  v-else
+                  class="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[10px] text-white font-bold"
+              >
                 更换头像
               </div>
             </div>
@@ -275,9 +285,9 @@
 </template>
 
 <script setup>
-import { ref, watch, computed, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { $apiFetch } from "~/composables/useApi.js"
-import { isImageAvatar, logoutUser, openGlobalAuth, useProfileModalState } from "~/composables/userAuth.js"
+import { isImageAvatar, logoutUser, openGlobalAuth, useProfileModalState, useUserInfoState } from "~/composables/userAuth.js"
 import { useAssetUrl } from "~/composables/useAssetUrl.js"
 import { showToast } from "~/composables/useTost.js"
 
@@ -285,6 +295,8 @@ const showProfileModal = useProfileModalState()
 const { getAbsoluteUrl } = useAssetUrl()
 const activeTab = ref('profile')
 const profileLoading = ref(false)
+const avatarUploading = ref(false)
+const avatarLoadFailed = ref(false)
 const submitLoading = ref(false)
 const emailBindLoading = ref(false)
 const securityLoading = ref(false)
@@ -295,7 +307,7 @@ const countdown = ref(0)
 const hasSentCode = ref(false)
 let timerId = null
 
-const globalUserInfo = useState('global_auth_user_info_data')
+const globalUserInfo = useUserInfoState()
 const hasPassword = ref(null)
 const profileLoadError = ref(false)
 
@@ -376,20 +388,46 @@ const isEmailChanged = computed(() => {
   return currentInput !== originalEmail
 })
 
+const clearCountdownTimer = () => {
+  if (timerId) {
+    clearInterval(timerId)
+    timerId = null
+  }
+  countdown.value = 0
+}
+
+watch(() => profileForm.value.avatar, () => {
+  avatarLoadFailed.value = false
+})
+
 watch(showProfileModal, (visible) => {
+  if (import.meta.client) {
+    document.body.style.overflow = visible ? 'hidden' : ''
+  }
   if (visible) {
     activeTab.value = 'profile'
     hasSentCode.value = false
+    hasPassword.value = null
+    profileLoadError.value = false
+    avatarLoadFailed.value = false
+    clearCountdownTimer()
     initialCredForm.value = { username: globalUserInfo.value?.username || '', newPassword: '', confirmPassword: '' }
     passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
     if (globalUserInfo.value) {
       syncProfileToLocal(globalUserInfo.value)
     }
     fetchLatestProfile()
+  } else {
+    clearCountdownTimer()
+    hasSentCode.value = false
+    emailForm.value.code = ''
   }
 })
 
-const triggerFileSelect = () => { fileInputRef.value?.click() }
+const triggerFileSelect = () => {
+  if (avatarUploading.value) return
+  fileInputRef.value?.click()
+}
 
 const sendEmailCode = async () => {
   const targetEmail = emailForm.value.email.trim()
@@ -561,14 +599,14 @@ const handleAvatarUpload = async (e) => {
     return
   }
   try {
-    submitLoading.value = true
+    avatarUploading.value = true
     const policyRes = await $apiFetch('/api/v1/sys/oss/signature', {
       method: 'GET',
-      query: { type: "image"}
+      query: { type: "image" }
     })
 
-    if (policyRes && policyRes.code === 200) {
-      const { uploadUrl, storageType, params } = policyRes.data
+    if (policyRes && policyRes.code === 200 && policyRes.data) {
+      const { uploadUrl, params } = policyRes.data
       const ossFormData = new FormData()
 
       Object.keys(params).forEach(key => {
@@ -586,14 +624,19 @@ const handleAvatarUpload = async (e) => {
 
       if (response.ok) {
         profileForm.value.avatar = `${finalKey}`
-        showToast('头像上传成功！', 'success')
+        avatarLoadFailed.value = false
+        showToast('头像上传成功，请点击「保存基本资料」生效！', 'success')
+      } else {
+        showToast('头像上传失败，存储服务拒绝接收。', 'error')
       }
+    } else {
+      showToast(policyRes?.message || '获取头像上传签名失败，请稍后重试。', 'error')
     }
   } catch (err) {
     showToast('头像上传失败，请稍后重试。', 'error')
     console.error(err)
   } finally {
-    submitLoading.value = false
+    avatarUploading.value = false
     e.target.value = ''
   }
 }
@@ -691,7 +734,25 @@ const submitPasswordChange = async () => {
   }
 }
 
-onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })
+const handleKeydown = (event) => {
+  if (event.key === 'Escape' && showProfileModal.value) {
+    showProfileModal.value = false
+  }
+}
+
+onMounted(() => {
+  if (import.meta.client) {
+    window.addEventListener('keydown', handleKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  clearCountdownTimer()
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleKeydown)
+    document.body.style.overflow = ''
+  }
+})
 </script>
 
 <style scoped>
@@ -699,10 +760,11 @@ onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })
   position: fixed !important;
   top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
   width: 100vw !important; height: 100vh !important;
+  padding: 1rem !important;
   background-color: rgba(15, 23, 42, 0.6) !important;
   backdrop-filter: blur(12px) !important;
   z-index: 999999 !important;
-  display: flex !important; align-items: center; justify-content: center;
+  display: flex !important; align-items: flex-start; justify-content: center;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -713,6 +775,7 @@ onBeforeUnmount(() => { if (timerId) clearInterval(timerId) })
 /* 🎯 调整六：抹去原生写死的白色背景及浅灰色边框，全量交由上层类名代理 */
 .global-profile-window {
   position: relative !important; width: 100% !important; max-width: 420px !important;
+  margin: auto !important;
   padding: 1.75rem 1.75rem !important; border-radius: 1.25rem !important;
   box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.3) !important;
   overflow: visible !important;
